@@ -22,3 +22,7 @@ unavora:
   otp:
     whatsapp.mode: ${WHATSAPP_OTP_MODE}
     secret: ${OTP_HMAC_SECRET}
+  notifications:                   # every value explicit; SES_ENABLED / WHATSAPP_ENABLED stay false until approved
+    enabled: ${NOTIFICATIONS_ENABLED}
+    email.provider: ${EMAIL_PROVIDER}
+    whatsapp.provider: ${WHATSAPP_PROVIDER}

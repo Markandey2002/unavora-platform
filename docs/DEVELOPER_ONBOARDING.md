@@ -34,6 +34,13 @@ API `mvn verify` (unit + Testcontainers ITs) · web `npm run lint`, `npm test` (
   (docs/BRAND_GUIDELINES.md).
 - Do not change DNS, mail records, OAuth or WhatsApp configuration from the codebase; see DOMAIN_MIGRATION_PLAN.md.
 
+## Notifications (e-mail + WhatsApp)
+Business code never sends messages directly: it writes an event to `outbox_events` in its own transaction
+(`platform/Outbox`), and the notification worker (`notifications/internal/NotificationWorker`) turns events into jobs and
+sends them. Locally: Mailpit (http://localhost:8025) and the mock WhatsApp provider. Add a message = add a template code
+in `notifications/internal/Templates.java`, wording in `resources/notifications/messages_en|hi.properties`, a rule in
+`NotificationPlanner`, and a test in `NotificationsIT`. Details: COMMUNICATION_IMPLEMENTATION_REPORT.md.
+
 ## Where to read next
 ARCHITECTURE.md · DATABASE_DESIGN.md · CRM_SPECIFICATION.md · SECURITY_ARCHITECTURE.md · DECISION_LOG.md ·
 MASTER_PLAN_2026-11-13.md · LAUNCH_READINESS_REPORT.md.

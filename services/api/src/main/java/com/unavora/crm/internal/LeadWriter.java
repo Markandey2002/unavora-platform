@@ -79,7 +79,8 @@ class LeadWriter {
                 INSERT INTO outbox_events (aggregate_type, aggregate_id, event_type, payload_json, dedupe_key)
                 VALUES ('lead', :id, 'lead.created', :payload, :dedupe)""")
                 .param("id", leadId.toString())
-                .param("payload", "{\"leadId\":\"" + leadId + "\",\"customerId\":\"" + d.customerId() + "\"}")
+                .param("payload", "{\"leadId\":\"" + leadId + "\",\"customerId\":\"" + d.customerId()
+                        + "\",\"enquiryType\":\"" + d.enquiryType() + "\"}")
                 .param("dedupe", "lead.created:" + leadId).update();
         return new LeadCreated(leadId, ref);
     }

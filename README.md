@@ -26,7 +26,9 @@ Docker Desktop, JDK 21, Maven 3.9+ (3.10.0 used), Node 22+ (24.12 used), Python 
 | Run the website + API | `postgres` only | ~45 MB |
 | Staff/director CRM sign-in at `/en/staff` and the validation scripts | `postgres` + `keycloak` | +~560 MB |
 | Backend tests (`mvn verify`) | none; Testcontainers starts and removes its own temporary PostgreSQL | temporary |
-| Not needed today | `mailpit` (no email sending yet), `minio` (opt-in profile, images unavailable) | — |
+| Customer/staff e-mails (local notification worker) | `mailpit` — every e-mail stays on this PC; inbox at http://localhost:8025 | ~20 MB |
+| Backend notification tests | none; Testcontainers starts its own temporary Mailpit | temporary |
+| Not needed today | `minio` (opt-in profile, images unavailable) | — |
 
 UNAVORA containers are all named `unavora-*`, use the Compose project `unavora-local`, publish only on 127.0.0.1 (ports 15432, 8180, 8025), and use `restart: "no"`. They never start by themselves and don't share ports or volumes with other projects.
 
@@ -65,7 +67,14 @@ Set-Location C:\Users\Dell\UnnaVora\services\api
 ```powershell
 java -Xmx448m -jar target\unavora-api-0.1.0-SNAPSHOT.jar --spring.profiles.active=local
 ```
-Ready when the log shows `Started UnavoraApplication`. Flyway applies V1–V20 and the synthetic seed. The `local` profile uses the **mock** Google and **mock** WhatsApp adapters.
+Ready when the log shows `Started UnavoraApplication`. Flyway applies V1–V22 and the synthetic seed. The `local` profile uses the **mock** Google and **mock** WhatsApp adapters.
+
+**Notifications (local).** The `local` profile runs the notification worker every 5 s: e-mails go to **Mailpit** (start it with
+`docker compose up -d mailpit`, read them at http://localhost:8025) and WhatsApp messages go to an **in-memory mock**
+(`GET /internal/v1/dev/mock-whatsapp/messages?phone=+91…` with the `X-Internal-Service-Token` header). Nothing is sent to
+real people: `SES_ENABLED` and `WHATSAPP_ENABLED` are false and the API refuses to start with a real provider unless they
+are true. Without Mailpit running, e-mail jobs are retried with back-off and the website keeps working. Configuration,
+live activation and rollback: [docs/COMMUNICATION_IMPLEMENTATION_REPORT.md](docs/COMMUNICATION_IMPLEMENTATION_REPORT.md).
 
 ### 3. Web (terminal 2)
 Run Next directly with `node`. On this PC, `npm run …` picks up an old Node 18 from `C:\Users\Dell\node_modules\.bin` (see Troubleshooting).

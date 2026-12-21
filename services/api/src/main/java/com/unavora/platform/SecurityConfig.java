@@ -69,6 +69,9 @@ class SecurityConfig {
                 .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
                 .requestMatchers("/api/v1/public/**").permitAll()
                 .requestMatchers("/actuator/health/**").permitAll()
+                // provider webhooks: no login possible; every request is authenticated by its signature
+                // (Meta X-Hub-Signature-256 / AWS SNS certificate signature) inside the controllers
+                .requestMatchers("/webhooks/whatsapp", "/webhooks/ses").permitAll()
                 .anyRequest().authenticated())
             .oauth2ResourceServer(o -> o.jwt(Customizer.withDefaults()));
         return http.build();

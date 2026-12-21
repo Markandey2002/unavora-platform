@@ -1,5 +1,6 @@
 package com.unavora.customers.internal;
 
+import com.unavora.notifications.api.WhatsAppProvider;
 import com.unavora.platform.ApiException;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
@@ -37,9 +38,22 @@ class CustomerAdaptersConfig {
     @Bean
     @ConditionalOnProperty(name = "unavora.otp.whatsapp.mode", havingValue = "disabled", matchIfMissing = true)
     WhatsAppOtpSender disabledWhatsAppOtpSender() {
-        return (phone, code, lang) -> {
-            throw new ApiException(HttpStatus.SERVICE_UNAVAILABLE, "whatsapp_unavailable",
-                    "WhatsApp verification is not available yet");
+        return new WhatsAppOtpSender() {
+            public Sent send(String phone, String code, String lang) {
+                throw new ApiException(HttpStatus.SERVICE_UNAVAILABLE, "whatsapp_unavailable", "WhatsApp verification is not available yet");
+            }
+            public String name() { return "disabled"; }
         };
+    }
+
+    /** Real OTP delivery through the notifications module's WhatsApp provider (Meta Cloud API authentication template). */
+    @Bean
+    @ConditionalOnProperty(name = "unavora.otp.whatsapp.mode", havingValue = "meta")
+    WhatsAppOtpSender providerWhatsAppOtpSender(WhatsAppProvider provider,
+                                                @Value("${unavora.notifications.whatsapp.otp-template:unavora_otp_login}") String template) {
+        if (!"meta".equals(provider.name())) {
+            throw new IllegalStateException("WHATSAPP_OTP_MODE=meta needs WHATSAPP_PROVIDER=meta and WHATSAPP_ENABLED=true");
+        }
+        return new ProviderWhatsAppOtpSender(provider, template);
     }
 }

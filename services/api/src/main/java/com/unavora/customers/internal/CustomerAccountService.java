@@ -32,13 +32,16 @@ class CustomerAccountService implements CustomerSessions {
     private final JdbcClient jdbc;
     private final Duration idle;
     private final Duration absolute;
+    private final com.unavora.platform.Outbox outbox;
 
     CustomerAccountService(JdbcClient jdbc,
                            @Value("${unavora.customer-session.idle:P7D}") Duration idle,
-                           @Value("${unavora.customer-session.absolute:P30D}") Duration absolute) {
+                           @Value("${unavora.customer-session.absolute:P30D}") Duration absolute,
+                           com.unavora.platform.Outbox outbox) {
         this.jdbc = jdbc;
         this.idle = idle;
         this.absolute = absolute;
+        this.outbox = outbox;
     }
 
     @Transactional
@@ -75,6 +78,8 @@ class CustomerAccountService implements CustomerSessions {
                     INSERT INTO lead_activities (customer_id, activity_type, summary)
                     VALUES (:c, 'account_registered', 'Customer registered on the website with Google')""")
                     .param("c", customerId).update();
+            outbox.publish("customer", customerId.toString(), "customer.registered",
+                    java.util.Map.of("customerId", customerId.toString()), "customer.registered:" + customerId);
             jdbc.sql("""
                     INSERT INTO customer_duplicate_candidates (customer_a_id, customer_b_id, reason)
                     SELECT o.id, :c, 'shared_email' FROM customers o

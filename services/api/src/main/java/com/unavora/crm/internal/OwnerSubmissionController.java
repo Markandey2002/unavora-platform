@@ -210,6 +210,7 @@ class OwnerSubmissionController {
         jdbc.sql("UPDATE property_submissions SET status = :st, decided_by = :me, decided_at = now(), decision_note = :n WHERE id = :id")
                 .param("st", body.decision()).param("me", workflow.me()).param("n", note).param("id", id).update();
         workflow.audit(workflow.me(), "submission." + body.decision(), id, "{\"leadId\":\"" + d.submission().leadId() + "\"}");
+        workflow.outbox(id, "owner_submission.decided", "{\"submissionId\":\"" + id + "\",\"decision\":\"" + body.decision() + "\"}");
         return loadDetail(id);
     }
 

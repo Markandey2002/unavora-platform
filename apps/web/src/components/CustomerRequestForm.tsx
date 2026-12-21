@@ -5,7 +5,7 @@ import { customerRequestAction, type RequestState } from "@/app/[lang]/(site)/ac
 import type { Dictionary } from "@/i18n/dictionaries";
 
 /** Signed-in, WhatsApp-verified customers. Each submission becomes its own CRM lead. */
-export function CustomerRequestForm({ propertyId, t }: { propertyId?: string; t: Dictionary }) {
+export function CustomerRequestForm({ propertyId, t, ack }: { propertyId?: string; t: Dictionary; ack?: string }) {
   const [state, action, pending] = useActionState<RequestState, FormData>(customerRequestAction, { status: "idle" });
   const [type, setType] = useState(propertyId ? "enquiry" : "callback");
   const [key] = useState(() => crypto.randomUUID());
@@ -16,7 +16,7 @@ export function CustomerRequestForm({ propertyId, t }: { propertyId?: string; t:
     return (
       <div role="status" className="rounded-xl bg-gold/30 p-4">
         <p className="font-semibold">{t.requestSent} {state.reference}</p>
-        <p className="mt-1 text-sm">{t.thanksSub}</p>
+        <p className="mt-1 text-sm">{ack ?? t.thanksSub}</p>
       </div>
     );
   }
