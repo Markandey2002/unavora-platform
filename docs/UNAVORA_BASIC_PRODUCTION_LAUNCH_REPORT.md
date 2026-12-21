@@ -150,6 +150,18 @@ instance with a dump downloaded from S3 before go-live.**
 | Broken release (web container cannot start): automatic rollback to the previous release, database untouched | ✔ |
 | Not testable locally | AWS (SSM, ECR push, S3 upload, IAM), Let's Encrypt issuance, Cognito sign-in, upgrade script `--execute`, GitHub-hosted runs |
 
+## 9a. One-shot AWS setup (CloudShell): `infra/aws/production-setup.sh`
+
+Plan by default; `--execute` after typing the instance id. Creates only what is missing, never overwrites an existing
+SSM parameter, deletes nothing, prints no secret: security-group 80/443 · instance role + attach · GitHub OIDC provider
+and build/deploy roles · ECR scan-on-push + lifecycle · S3 backup bucket · Cognito staff pool (invitation only, TOTP
+required) · all `/unavora/production/*` parameters (passwords/tokens generated in CloudShell) · Session Manager check ·
+`bootstrap.sh` via Run Command. Then: merge PR #6 → CI → deploy-production → approve.
+
+**Known staff sign-in gap (not blocking the public site):** the API accepts a director only when the ID token's `amr`
+claim lists a second factor. Cognito user-pool ID tokens carry no `amr`, so a director cannot open the CRM through
+Cognito until the API trusts the pool's enforced MFA (small code change, follow-up). Enquiries are still stored.
+
 ## 9. What the owner needs to approve / do, in order
 
 1. Re-run the read-only audit under a read-only role for the missing sections (S3, security group rules, IAM, SES,

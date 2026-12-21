@@ -29,6 +29,8 @@ case "$MODE" in plan|--plan|--execute|--attach|--rollback) ;; *) echo "unknown a
 aws() { command aws --region "$REGION" "$@"; }
 say() { printf '\n== %s\n' "$*"; }
 confirm() {
+  # production-setup.sh --execute already asked the operator once and passes the role name through.
+  [ "${UNAVORA_CONFIRMED:-}" = "$ROLE" ] && return 0
   local answer; printf '\n%s\nType the role name %s to continue (anything else aborts): ' "$1" "$ROLE"
   read -r answer; [ "$answer" = "$ROLE" ] || { echo "aborted — nothing changed"; exit 1; }
 }
