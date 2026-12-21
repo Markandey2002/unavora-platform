@@ -31,6 +31,10 @@ body { font-family: var(--font-sans); -webkit-text-size-adjust: 100%; }
 [id] { scroll-margin-top: 6rem; }
 
 .site { font-family: var(--font-body); }
+/* Large screens: the public site's content width grows with the monitor instead of staying at 1280 px with wide empty
+   margins (every max-w-7xl section, the header and footer included). Staff/CRM screens are outside .site: unchanged. */
+@media (min-width: 1536px) { .site { --container-7xl: 88rem; } }   /* 1408 px: 1600 px class */
+@media (min-width: 1800px) { .site { --container-7xl: 100rem; } }  /* 1600 px: 1920 px class */
 .font-display { font-family: var(--font-display); letter-spacing: -0.01em; font-variant-numeric: lining-nums; }
 :lang(hi) .font-display { letter-spacing: 0; line-height: 1.3; }
 

@@ -79,7 +79,7 @@ photos (Unsplash licence) until real photographs are supplied.
 | Office addresses, hours, map links | Company facts → offices | Full address, PIN, hours, directions link |
 | Social links | Company facts → social.* (hidden until set and verified) | Official profile URLs |
 | WhatsApp number | Company facts → whatsapp | WhatsApp Business number |
-| Leadership content | About page text (CMS) | Director names, photos, approved bios |
+| Leadership content | About page text (CMS); **founder page `/about/founder` (2026-11-14): owner-supplied biography of Rahul Shukla, English only** | Reviewed Hindi translation of the founder page (portrait supplied 2026-11-14); other directors' names/bios if any |
 | Testimonials | CRM → Testimonials (needs recorded consent) | Real customer text and written permission |
 | Articles / videos | CRM → Insights | Original articles, approved YouTube links |
 | Partner associations | CRM → Associations (relationship + logo permission) | Confirmation letters / permission |
@@ -102,4 +102,4 @@ Confirmed by the owner (recorded, not yet implemented; plan in MASTER_PLAN_2026-
 | Primary business email `Rahul.Shukla@uainfrarealestate.com`, sender name "UNAVORA ANANT REAL ESTATE" | **Confirmed by owner — pending configuration**: domain mail is Hostinger Mail (MX, SPF, DKIM, DMARC `p=none` published); mailbox activation, plan/daily limit and SMTP sign-in to be confirmed by the owner in hPanel; TLS on `smtp.hostinger.com` 465/587 verified without login |
 | `info@anantinfrarealty.com` | Verified 2026-11-12 (unchanged); stays operational during the migration (old host) |
 | Phone +91 91941 19150 | **Verified 2026-11-14** (owner; replaces +91 83183 77108, migration V21) |
-| Exact registered legal name for legal pages | To confirm (kept separate from the public brand) |
+| Exact registered legal name for legal pages | **Stated by owner 2026-11-14: UNAVORA ANANT INFRA REAL ESTATE PVT. LTD.** (founder page); CRM Company facts and legal pages not yet updated; CIN still missing |

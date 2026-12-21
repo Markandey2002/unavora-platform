@@ -56,7 +56,7 @@ export function ShowcaseSection({ lang, items, x }: { lang: string; items: Showc
           </div>
         )}
         <div className="mt-2">
-          <Carousel label={sc.title} prev={x.launch.prevCards} next={x.launch.nextCards} goTo={x.launch.goTo} pause={x.launch.pauseAuto} play={x.launch.playAuto} autoplay testId="showcase-carousel">
+          <Carousel label={sc.title} prev={x.launch.prevCards} next={x.launch.nextCards} goTo={x.launch.goTo} autoplay testId="showcase-carousel">
             {shown.map((it) => <ShowcaseCard key={it.id} lang={lang} it={it} sc={sc} />)}
           </Carousel>
         </div>

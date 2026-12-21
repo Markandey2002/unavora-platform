@@ -92,7 +92,7 @@ const en = {
   },
   viewer: { open: "View all photos", close: "Close", prev: "Previous photo", next: "Next photo", of: "{i} of {n}", swipe: "Swipe for more photos" },
   launch: {
-    eyebrow: "New launches", title: "Newly Launched Properties", prevCards: "Show previous cards", nextCards: "Show next cards", goTo: "Go to card {n} of {total}", pauseAuto: "Pause automatic scrolling", playAuto: "Resume automatic scrolling", sub: "Projects we publish only after their details are approved.",
+    eyebrow: "New launches", title: "Newly Launched Properties", prevCards: "Show previous cards", nextCards: "Show next cards", goTo: "Go to card {n} of {total}", sub: "Projects we publish only after their details are approved.",
     pageTitle: "New launches", pageSub: "Search approved project launches by name, developer or location.",
     search: "Project, developer or location", category: "Category", type: "Property type", city: "City", status: "Status",
     any: "Any", apply: "Search", clear: "Clear filters", results: "{n} projects", result1: "1 project",
@@ -290,7 +290,7 @@ const hi: ExtraDictionary = {
   },
   viewer: { open: "सभी तस्वीरें देखें", close: "बंद करें", prev: "पिछली तस्वीर", next: "अगली तस्वीर", of: "{n} में से {i}", swipe: "और तस्वीरों के लिए स्वाइप करें" },
   launch: {
-    eyebrow: "नए लॉन्च", title: "नई लॉन्च संपत्तियाँ", prevCards: "पिछले कार्ड दिखाएँ", nextCards: "अगले कार्ड दिखाएँ", goTo: "कार्ड {n} / {total} पर जाएँ", pauseAuto: "अपने-आप स्क्रॉल रोकें", playAuto: "अपने-आप स्क्रॉल फिर शुरू करें", sub: "हम प्रोजेक्ट तभी प्रकाशित करते हैं जब उनका विवरण स्वीकृत हो।",
+    eyebrow: "नए लॉन्च", title: "नई लॉन्च संपत्तियाँ", prevCards: "पिछले कार्ड दिखाएँ", nextCards: "अगले कार्ड दिखाएँ", goTo: "कार्ड {n} / {total} पर जाएँ", sub: "हम प्रोजेक्ट तभी प्रकाशित करते हैं जब उनका विवरण स्वीकृत हो।",
     pageTitle: "नए लॉन्च", pageSub: "नाम, डेवलपर या स्थान से स्वीकृत प्रोजेक्ट लॉन्च खोजें।",
     search: "प्रोजेक्ट, डेवलपर या स्थान", category: "श्रेणी", type: "संपत्ति प्रकार", city: "शहर", status: "स्थिति",
     any: "कोई भी", apply: "खोजें", clear: "फ़िल्टर हटाएँ", results: "{n} प्रोजेक्ट", result1: "1 प्रोजेक्ट",

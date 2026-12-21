@@ -15,6 +15,8 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     alternates: { languages: { en: `${base}/en${path}`, hi: `${base}/hi${path}` } },
   });
   const out: MetadataRoute.Sitemap = STATIC.map((p) => entry(p, p === "" ? 1 : 0.7));
+  // Founder profile: English only until a reviewed Hindi translation exists (the Hindi page is noindex).
+  out.push({ url: `${base}/en/about/founder`, priority: 0.6, changeFrequency: "monthly", alternates: { languages: { en: `${base}/en/about/founder` } } });
   try {
     // Walk every page of English listings (each listing has its own slug per language).
     for (const lang of ["en", "hi"] as const) {

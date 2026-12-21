@@ -291,3 +291,29 @@ About, Contact, account sign-in, staff login) plus signed-in customer account an
 px — 0 pages with old brand text, old metadata or old logo files; 0 old-logo requests; 0 distorted or broken logos; 0 page
 overflow. `brand.test.ts` fails the unit tests if old names, taglines or logo filenames return to the website source.
 Screenshots: `docs/ui-review/brand/`.
+
+## Update 2026-11-14 — large screens, responsive tests, image fallback (uncommitted)
+
+| Area | Change |
+|---|---|
+| Large screens | Public content width 1280 px → **1408 px from 1536 px, 1600 px from 1800 px** (`--container-7xl` redefined inside `.site` only; staff screens unchanged); open-ended card grids 4 columns from 1536 px; headings scale with `clamp()` (capped); hero gets more room and an ultrawide crop. See RESPONSIVE_DESIGN_GUIDELINES.md |
+| Carousel | New `data-autoplay="static"` state when every card fits (nothing to move). Behaviour documented in CAROUSEL_BEHAVIOUR.md |
+| Images | `SafeImage` now detects a photo that loaded or failed **before hydration** (previously such a failure stayed an invisible, empty box). See IMAGE_LOADING_AUDIT.md |
+| Founder page | `/about/founder` with the owner's photograph (D-048) |
+
+Measured (Playwright, local production build): no page-level horizontal scroll on 12 pages × 12 widths (320–1920) +
+4 landscape sizes; content width 1280 / 1408 / 1600 px at 1280 / 1600 / 1920; listing grid 3 → 4 columns; carousels four
+across at 1920; carousels (stepped slides since D-049) move one card every 4.5 s, pause on hover/focus/touch, resume ~4 s after touch, loop
+back to the first card, stay still with reduced motion; sticky bar hides over the form, a focused field and the footer.
+
+Tests: tsc clean; Vitest 21/21; `next build` OK; new `responsive.spec.ts` all pass (mobile + desktop). Full Playwright
+suite: 95 passed / 16 skipped / 3 failed — all three were test assumptions broken by carousels that now loop on
+desktop (duplicate region name, case-sensitive label, duplicate cards) and were fixed in the tests; re-runs pass except
+`completion-journeys` "director …", which fails intermittently on the footer Instagram link appearing/disappearing
+after a CMS save (public cache timing; code unchanged since c37c825; it passed in the full run). Because it stops that
+serial file, the "A. new launch" fix there is not yet re-verified, and the file's own clean-up step did not run, so
+more "E2E …" test records are published locally.
+
+Screenshots: `docs/ui-review/responsive/` (desktop 1280/1440/1920 home, New launches carousel 1920, featured 1440,
+listing 1920, founder 1600; mobile 320/390/452 home, carousel, property detail, contact form, footer).
+

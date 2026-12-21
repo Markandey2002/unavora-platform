@@ -1,7 +1,7 @@
 "use client";
 
 import Image, { type ImageProps } from "next/image";
-import { useState } from "react";
+import { useCallback, useState } from "react";
 
 /**
  * next/image with an honest loading state and failure state:
@@ -12,6 +12,11 @@ import { useState } from "react";
  */
 export function SafeImage({ unavailableLabel = "Photo unavailable", className = "", onLoad, onError, ...props }: ImageProps & { unavailableLabel?: string }) {
   const [state, setState] = useState<"loading" | "loaded" | "failed">("loading");
+  // A server-rendered <img> can finish (or fail) before React hydrates and attaches onLoad/onError; those events are
+  // then never delivered and the photo would stay invisible. Read the element's real state once it is attached.
+  const settle = useCallback((img: HTMLImageElement | null) => {
+    if (img?.complete) setState((s) => (s !== "loading" ? s : img.naturalWidth > 0 ? "loaded" : "failed"));
+  }, []);
   if (state === "failed") {
     return (
       <span role="img" aria-label={`${props.alt} — ${unavailableLabel}`} data-testid="image-fallback"
@@ -24,7 +29,7 @@ export function SafeImage({ unavailableLabel = "Photo unavailable", className = 
   return (
     <>
       {state === "loading" && props.fill && <span aria-hidden className="absolute inset-0 animate-pulse bg-sand motion-reduce:animate-none" />}
-      <Image {...props} className={`${className} transition-opacity duration-300 motion-reduce:transition-none ${state === "loaded" ? "opacity-100" : "opacity-0"}`}
+      <Image {...props} ref={settle} className={`${className} transition-opacity duration-300 motion-reduce:transition-none ${state === "loaded" ? "opacity-100" : "opacity-0"}`}
         onLoad={(e) => { setState("loaded"); onLoad?.(e); }} onError={(e) => { setState("failed"); onError?.(e); }} />
     </>
   );

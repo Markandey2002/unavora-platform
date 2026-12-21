@@ -22,8 +22,8 @@ export function PageHero({ lang, home, crumbs, eyebrow, title, sub, children, br
           </ol>
         </nav>
         <div className="mt-6"><Eyebrow>{eyebrow}</Eyebrow></div>
-        <h1 className="font-display mt-3 max-w-3xl text-4xl font-semibold leading-[1.08] sm:text-5xl lg:text-6xl">{title}</h1>
-        {sub && <p className="mt-5 max-w-2xl text-base leading-relaxed text-muted sm:text-lg">{sub}</p>}
+        <h1 className="font-display mt-3 max-w-3xl text-4xl font-semibold leading-[1.08] sm:text-5xl lg:text-[clamp(3.75rem,1.6rem+2.7vw,4.5rem)] 2xl:max-w-4xl">{title}</h1>
+        {sub && <p className="mt-5 max-w-2xl text-base leading-relaxed text-muted sm:text-lg 2xl:max-w-3xl 2xl:text-xl">{sub}</p>}
         {children}
       </div>
     </section>

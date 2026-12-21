@@ -2,22 +2,27 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 
-type Labels = { prev: string; next: string; goTo?: string; pause?: string; play?: string };
+type Labels = { prev: string; next: string; goTo?: string };
+
+/** Time each card rests before the next automatic slide. */
+export const SLIDE_INTERVAL_MS = 4500;
 
 /**
- * Horizontal card carousel with optional calm right-to-left auto-scroll (docs/CAROUSEL_BEHAVIOUR.md).
+ * Horizontal card carousel with optional automatic slides (docs/CAROUSEL_BEHAVIOUR.md).
  *  - Layout (container-query units, so widths follow the carousel itself): phones 1 card + a peek of the next,
  *    36rem+ two cards, 60rem+ three, 88rem+ four.
- *  - Auto-scroll moves the track's own scroll position (native swipe, arrows, keyboard and mouse drag keep working).
- *    Seamless loop: a duplicate set of the cards follows the originals (aria-hidden + inert, so screen readers and
- *    keyboards never meet it); when the position passes one full set it is shifted back by exactly that width.
- *  - Pauses: pointer hover, keyboard focus inside, touch/drag/wheel (resumes after 4 s of inactivity), off-screen
- *    (IntersectionObserver), hidden tab, the pause button; never runs with prefers-reduced-motion.
+ *  - Automatic slides: every 4.5 s the row slides (smooth scroll) exactly one card to the left and rests, so a card
+ *    is always aligned to the left edge. It moves the track's own scroll position, so native swipe, arrows, keyboard
+ *    and mouse drag keep working. Seamless loop: a duplicate set of the cards follows the originals (aria-hidden +
+ *    inert, so screen readers and keyboards never meet it); after a slide lands in the duplicate set the position is
+ *    shifted back by exactly one set width onto the identical cards.
+ *  - Pauses: pointer hover, keyboard focus inside, touch/drag/wheel/arrows/dots (resumes after 4 s of inactivity),
+ *    off-screen (IntersectionObserver), hidden tab; never runs with prefers-reduced-motion. No play/pause button.
  *  - Phones get position dots; arrows from 640 px. The page itself never scrolls sideways.
+ *  - data-autoplay: "off" (no automatic slides), "static" (all cards fit: nothing to move), "running" or "paused".
  * Children must be <li> elements.
  */
-export function Carousel({ label, prev, next, goTo = "Go to card {n} of {total}", pause = "Pause automatic scrolling", play = "Resume automatic scrolling",
-  children, testId, header, extra, autoplay = false }: {
+export function Carousel({ label, prev, next, goTo = "Go to card {n} of {total}", children, testId, header, extra, autoplay = false }: {
   label: string; children: React.ReactNode; testId?: string; header?: React.ReactNode; extra?: React.ReactNode; autoplay?: boolean;
 } & Labels) {
   const scroller = useRef<HTMLDivElement>(null);
@@ -25,13 +30,12 @@ export function Carousel({ label, prev, next, goTo = "Go to card {n} of {total}"
   const [overflowing, setOverflowing] = useState(false);
   const [pos, setPos] = useState({ index: 0, count: 0 });
   const [edges, setEdges] = useState({ start: true, end: true });
-  const [paused, setPaused] = useState(false);          // the visitor's pause button
   const [reduced, setReduced] = useState(true);         // assume reduced motion until known: no motion on first paint
   const holds = useRef({ hover: false, focus: false, touch: false, offscreen: true, hidden: false });
   const resumeTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const [, force] = useState(0);
   const loop = autoplay && overflowing;
-  const running = loop && !paused && !reduced;
+  const running = loop && !reduced;
 
   // ---------- measurements ----------
   const gapOf = (el: Element | null) => (el ? parseFloat(getComputedStyle(el).columnGap || "0") || 0 : 0);
@@ -79,30 +83,29 @@ export function Carousel({ label, prev, next, goTo = "Go to card {n} of {total}"
   const moving = running && !h.hover && !h.focus && !h.touch && !h.offscreen && !h.hidden;
   useEffect(() => {
     const sc = scroller.current;
-    if (!sc) return;
-    if (!moving) { sc.style.scrollSnapType = ""; return; }
-    sc.style.scrollSnapType = "none";
-    const speed = window.innerWidth < 640 ? 18 : 28;   // px per second: calm
-    let x = sc.scrollLeft, last = performance.now(), raf = 0;
-    const tick = (t: number) => {
-      const dt = Math.min(64, t - last); last = t;
-      if (Math.abs(sc.scrollLeft - Math.round(x)) > 2) x = sc.scrollLeft;   // moved by someone else (arrows, dots)
-      x += (speed * dt) / 1000;
-      const L = setLength();
-      if (L > 0 && x >= L) x -= L;                                            // seamless wrap onto identical cards
-      sc.scrollLeft = x;
-      raf = requestAnimationFrame(tick);
-    };
-    raf = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(raf);
+    if (!moving || !sc) return;
+    // one card per slide; the timer restarts whenever movement resumes, so a card always gets its full rest time
+    const id = setInterval(() => sc.scrollBy({ left: cardStep(), behavior: "smooth" }), SLIDE_INTERVAL_MS);
+    return () => clearInterval(id);
   }, [moving, setLength]);
 
-  // manual scrolling past the duplicated set wraps silently too
+  // Once a slide (or a swipe) comes to rest inside the duplicate set, jump back by exactly one set width: the cards
+  // there are identical, so the jump is invisible. Waiting for the scroll to settle keeps smooth slides intact.
+  const settleTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const onScroll = () => {
-    const sc = scroller.current;
-    if (loop && sc && !moving) { const L = setLength(); if (L > 0 && sc.scrollLeft >= L + 1) sc.scrollLeft -= L; }
     update();
+    if (!loop) return;
+    clearTimeout(settleTimer.current);
+    settleTimer.current = setTimeout(() => {
+      const sc = scroller.current, L = setLength();
+      if (sc && L > 0 && sc.scrollLeft >= L - 1) {
+        sc.style.scrollSnapType = "none";
+        sc.scrollLeft -= L;
+        requestAnimationFrame(() => { sc.style.scrollSnapType = ""; });
+      }
+    }, 150);
   };
+  useEffect(() => () => clearTimeout(settleTimer.current), []);
 
   const hold = (k: "hover" | "focus" | "touch", v: boolean) => {
     if (k === "touch") {
@@ -146,30 +149,22 @@ export function Carousel({ label, prev, next, goTo = "Go to card {n} of {total}"
   };
   const endPointer = (e: React.PointerEvent) => {
     if (e.pointerType !== "mouse" || drag.current?.moved) hold("touch", false);
-    if (scroller.current && !moving) scroller.current.style.scrollSnapType = "";
+    if (scroller.current) scroller.current.style.scrollSnapType = "";
     setTimeout(() => { drag.current = null; }, 0);
   };
   const onClickCapture = (e: React.MouseEvent) => { if (drag.current?.moved) { e.preventDefault(); e.stopPropagation(); } };
 
   const btn = "grid size-11 place-items-center border border-navy/25 bg-white text-navy transition-colors hover:border-navy hover:bg-navy hover:text-ivory disabled:pointer-events-none disabled:opacity-30 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold-600";
   const widths = "[&_li]:w-[85cqw] [&_li]:shrink-0 [&_li]:snap-start @min-[36rem]:[&_li]:w-[calc((100cqw-1.25rem)/2)] @min-[60rem]:[&_li]:w-[calc((100cqw-3rem)/3)] @min-[88rem]:[&_li]:w-[calc((100cqw-4.5rem)/4)]";
-  const showPause = loop && !reduced;
-  const pauseIcon = paused
-    ? <svg aria-hidden viewBox="0 0 20 20" className="size-4"><path d="M6 4l10 6-10 6z" fill="currentColor" /></svg>
-    : <svg aria-hidden viewBox="0 0 20 20" className="size-4"><path d="M6 4h3v12H6zM11 4h3v12h-3z" fill="currentColor" /></svg>;
 
   return (
-    <div data-testid={testId} data-autoplay={autoplay ? (moving ? "running" : "paused") : "off"}
+    <div data-testid={testId} data-autoplay={autoplay ? (!loop ? "static" : moving ? "running" : "paused") : "off"}
       onMouseEnter={() => hold("hover", true)} onMouseLeave={() => hold("hover", false)}
       onFocus={() => hold("focus", true)} onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget as Node)) hold("focus", false); }}>
       <div className="flex items-end justify-between gap-4">
         {header}
         <div className="flex shrink-0 items-center gap-3">
           {extra}
-          {showPause && (
-            <button type="button" className={`${btn} hidden sm:grid`} aria-pressed={paused} aria-label={paused ? play : pause}
-              onClick={() => setPaused((p) => !p)} data-testid="carousel-pause">{pauseIcon}</button>
-          )}
           <div className={`hidden gap-2 sm:flex ${overflowing ? "" : "sm:!hidden"}`}>
             <button type="button" className={btn} aria-label={prev} disabled={!loop && edges.start} onClick={() => step(-1)} data-testid="carousel-prev">
               <svg aria-hidden viewBox="0 0 20 20" className="size-5"><path d="M12.5 4.5 7 10l5.5 5.5" fill="none" stroke="currentColor" strokeWidth="1.6" /></svg>
@@ -199,10 +194,6 @@ export function Carousel({ label, prev, next, goTo = "Go to card {n} of {total}"
               <span aria-hidden className={`block h-1.5 rounded-full transition-all ${i === pos.index ? "w-5 bg-navy" : "w-1.5 bg-navy/25"}`} />
             </button>
           ))}
-          {showPause && (
-            <button type="button" aria-pressed={paused} aria-label={paused ? play : pause} onClick={() => setPaused((p) => !p)}
-              className="ml-2 grid size-8 place-items-center text-navy" data-testid="carousel-pause-mobile">{pauseIcon}</button>
-          )}
         </div>
       )}
     </div>

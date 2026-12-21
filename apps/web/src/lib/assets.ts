@@ -1,4 +1,4 @@
-import { BRAND, logoAlt } from "@/lib/brand";
+import { BRAND, logoAlt } from "./brand";   // relative: also loaded by Vitest
 
 // Approved brand files and photographs. Each slot is null until an APPROVED file exists in apps/web/public;
 // components fall back to the typographic lockup / labelled illustrations while a slot is null.
@@ -20,6 +20,22 @@ export const brand: { logoOnLight: ImageSlot; logoOnDark: ImageSlot; mark: Image
   logoOnLight: { ...BRAND.logo.primary, alt },
   logoOnDark: null,
   mark: { ...BRAND.logo.mark, alt },
+};
+
+/**
+ * Portraits of named people. Only the person's own APPROVED photograph may fill a slot (never stock, never AI-generated).
+ * Founder: photograph supplied by the owner 2026-11-14 (source kept in assets/people/source/; web copy made by
+ * assets/people/make_founder_portrait.py, metadata removed). To replace it, run the script on the new file and update
+ * width/height here; the frame follows the photo's proportions, so the layout needs no change.
+ */
+export const people: { founder: ImageSlot } = {
+  founder: {
+    src: "/images/people/rahul-shukla-founder.jpg", width: 965, height: 1280,
+    alt: {
+      en: "Rahul Shukla, Founder & Director, standing beside a car on a city street at sunset",
+      hi: "राहुल शुक्ला, संस्थापक एवं निदेशक, सूर्यास्त के समय शहर की सड़क पर एक कार के पास खड़े",
+    },
+  },
 };
 
 /**

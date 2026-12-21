@@ -9,7 +9,13 @@ export function navItems(lang: string, t: SiteDictionary, extra?: { insights: st
   const L = (p: string) => `/${lang}${p}`;
   return [
     { label: t.nav.home, href: L("") },
-    { label: t.nav.about, href: L("/about") },
+    {
+      label: t.nav.about, href: L("/about"),
+      children: [
+        { label: t.nav.about, href: L("/about") },
+        { label: t.nav.founder, href: L("/about/founder") },
+      ],
+    },
     {
       label: t.nav.properties, href: L("/properties"),
       children: [

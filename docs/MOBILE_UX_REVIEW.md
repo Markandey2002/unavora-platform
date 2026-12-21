@@ -76,3 +76,9 @@ contact form, footer, customer account.
 - The sample-data badges and `[SAMPLE]` titles appear only locally by design.
 
 _Note 2026-11-14: the public phone is now **+91 91941 19150** (`tel:+919194119150`); mentions of +91 83183 77108 above describe the state at the time._
+
+_Update 2026-11-14: phone behaviour re-verified by `e2e/responsive.spec.ts` (no overflow at 320–452 px and in phone
+landscape 844×390 / 932×430; carousel touch pause and ~4 s resume; reduced motion; sticky bar over form, focused field
+and footer). A photo that fails before hydration now shows the "Photo unavailable" panel instead of an empty box.
+Screenshots: `docs/ui-review/responsive/mobile-*.jpg`._
+

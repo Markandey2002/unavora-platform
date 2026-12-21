@@ -1,6 +1,9 @@
 import { expect, test } from "@playwright/test";
 import { signIn, signOut } from "./staff-helpers";
 
+// visible cards only: looping carousels render an aria-hidden duplicate set of the same cards
+const cards = (page: import("@playwright/test").Page) => page.locator("[data-testid=showcase-card]:not([data-testid=carousel-clones] *)");
+
 const PNG = Buffer.from("89504e470d0a1a0a0000000d49484452000000010000000108060000001f15c4890000000d4944415478da63f8ffff3f0005fe02fea7d6a2c80000000049454e44ae426082", "hex");
 
 // CRM → Website content → Showcase: the director creates an illustrative item, publishes it, edits Hindi text, replaces
@@ -56,7 +59,7 @@ test("director replaces showcase content through the CMS without code changes", 
   await page.getByRole("button", { name: "Publish" }).click();
   await expect(page.getByTestId("showcase-status")).toHaveText("Published");
   await page.goto("/en");
-  const card = page.getByTestId("showcase-card").filter({ hasText: title });
+  const card = cards(page).filter({ hasText: title });
   await expect(card).toBeVisible();
   await expect(card.getByTestId("illustrative-label")).toHaveText(/Illustrative example/i);
 
@@ -69,7 +72,7 @@ test("director replaces showcase content through the CMS without code changes", 
   // A page pre-rendered at build time can serve its previous version until its 60-second refresh (known limitation).
   await expect(async () => {
     await page.goto("/hi");
-    await expect(page.getByTestId("showcase-card").filter({ hasText: `उदाहरण ${title}` })).toBeVisible({ timeout: 2_000 });
+    await expect(cards(page).filter({ hasText: `उदाहरण ${title}` })).toBeVisible({ timeout: 2_000 });
   }).toPass({ timeout: 80_000, intervals: [5_000] });
 
   // 5. link a real published listing: the button opens that record
@@ -82,7 +85,7 @@ test("director replaces showcase content through the CMS without code changes", 
   await page.getByRole("button", { name: "Save" }).click();
   await expect(page.getByRole("status")).toBeVisible();
   await page.goto("/en");
-  await expect(page.getByTestId("showcase-card").filter({ hasText: title }).getByRole("link", { name: "View the actual listing" }))
+  await expect(cards(page).filter({ hasText: title }).getByRole("link", { name: "View the actual listing" }))
     .toHaveAttribute("href", /\/en\/properties\/[a-z0-9-]+$/);
 
   // 6. archive -> gone from the website; history kept
@@ -92,7 +95,7 @@ test("director replaces showcase content through the CMS without code changes", 
   await expect(page.getByTestId("showcase-history")).toContainText("publish");
   await expect(page.getByTestId("showcase-history")).toContainText("archive");
   await page.goto("/en");
-  await expect(page.getByTestId("showcase-card").filter({ hasText: title })).toHaveCount(0);
+  await expect(cards(page).filter({ hasText: title })).toHaveCount(0);
   await page.goto("/en/staff/content");
   await signOut(page);
 });

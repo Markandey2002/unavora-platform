@@ -31,7 +31,7 @@ export function SectionHeading({ eyebrow, title, sub, light = false, id, center 
   return (
     <div className={center ? "mx-auto max-w-2xl text-center [&_.eyebrow]:justify-center" : "max-w-2xl"}>
       <Eyebrow light={light}>{eyebrow}</Eyebrow>
-      <h2 id={id} className={`font-display mt-4 text-3xl font-semibold leading-[1.1] sm:text-4xl lg:text-[2.75rem] ${light ? "text-ivory" : "text-navy"}`}>
+      <h2 id={id} className={`font-display mt-4 text-3xl font-semibold leading-[1.1] sm:text-4xl lg:text-[clamp(2.75rem,0.9rem+2.2vw,3.5rem)] ${light ? "text-ivory" : "text-navy"}`}>
         {title}
       </h2>
       {sub && <p className={`mt-4 text-base leading-relaxed ${light ? "text-ivory/75" : "text-muted"}`}>{sub}</p>}

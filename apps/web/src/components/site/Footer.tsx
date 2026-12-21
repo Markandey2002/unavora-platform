@@ -32,7 +32,7 @@ export function Footer({ lang, t, company, extra, x }: { lang: string; t: SiteDi
       [L("/plots"), t.nav.plots], [L("/projects"), t.nav.newLaunches], [L("/list-your-property"), extra.listProperty],
     ] },
     { title: t.footer.company, links: [
-      [L("/about"), t.nav.about], ...(extra.hasInsights ? [[L("/insights"), extra.insights] as [string, string]] : []),
+      [L("/about"), t.nav.about], [L("/about/founder"), t.nav.founder], ...(extra.hasInsights ? [[L("/insights"), extra.insights] as [string, string]] : []),
       ...(extra.hasCareers ? [[L("/careers"), extra.careers] as [string, string]] : []),
       [L("/channel-partner"), t.nav.partner], [L("/contact"), t.nav.contact], [L("/account"), t.nav.account],
     ] },

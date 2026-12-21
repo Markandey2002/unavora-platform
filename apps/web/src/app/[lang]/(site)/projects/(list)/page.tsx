@@ -112,7 +112,7 @@ export default async function NewLaunchesPage({ params, searchParams }: Props) {
             </div>
 
             {result.items.length > 0 ? (
-              <ul className="mt-5 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+              <ul className="mt-5 grid gap-6 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4">
                 {result.items.map((p, i) => <ProjectCard key={p.id} p={p} lang={lang} s={s} x={x} headingLevel="h2" eager={i < 3} />)}
               </ul>
             ) : (

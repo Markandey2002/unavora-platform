@@ -43,7 +43,7 @@ export function jsonLd(data: unknown): { type: string; dangerouslySetInnerHTML: 
  * pageMeta with the director's published SEO override for this page (CRM -> Website content -> SEO), if any.
  * Overrides exist only for the fixed list of main pages; everything else keeps its built-in title/description.
  */
-export async function seoMeta(lang: string, path: string, title: string, description: string, opts: { noindex?: boolean; ogType?: "website" | "article" } = {}): Promise<Metadata> {
+export async function seoMeta(lang: string, path: string, title: string, description: string, opts: { noindex?: boolean; ogType?: "website" | "article"; paths?: Partial<Record<"en" | "hi", string>> } = {}): Promise<Metadata> {
   const { getSiteBlocks } = await import("./api");
   const o = (await getSiteBlocks(lang)).seo[path];
   return pageMeta(lang, path, o?.title ?? title, o?.description ?? description, opts);

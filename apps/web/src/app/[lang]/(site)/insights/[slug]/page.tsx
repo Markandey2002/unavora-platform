@@ -68,7 +68,7 @@ export default async function InsightPage({ params }: Props) {
           </ol>
         </nav>
         <div className="mt-6"><Eyebrow>{x.insights.categories[a.category] ?? a.category}</Eyebrow></div>
-        <h1 className="font-display mt-3 text-4xl font-semibold leading-tight sm:text-5xl">{a.title}</h1>
+        <h1 className="font-display mt-3 text-4xl font-semibold leading-tight sm:text-5xl 2xl:text-[3.5rem]">{a.title}</h1>
         <p className="mt-4 text-sm text-muted">{x.insights.by} {a.authorName} · <time dateTime={a.publishedAt}>{fmtDate(a.publishedAt, lang)}</time></p>
         {a.coverImage && a.kind !== "video" && (
           <figure className="relative mt-8 aspect-[16/9] overflow-hidden bg-sand">

@@ -107,7 +107,7 @@ export default async function PropertyPage({ params }: Props) {
       <div className="mx-auto grid max-w-7xl grid-cols-[minmax(0,1fr)] gap-10 px-4 py-10 sm:px-6 lg:grid-cols-[minmax(0,1fr)_400px] lg:gap-14 lg:px-8 lg:py-14">
         <article>
           <p className="flex items-center gap-1.5 text-sm text-muted"><Icon name="pin" className="size-4 text-gold-700" />{p.locality}, {cityLabel(p.city, lang)}</p>
-          <h1 className="font-display mt-2 text-4xl font-semibold leading-tight sm:text-5xl">{p.title}</h1>
+          <h1 className="font-display mt-2 text-4xl font-semibold leading-tight sm:text-5xl 2xl:text-[3.5rem]">{p.title}</h1>
           {p.sample && <p className="mt-3"><SampleBadge label={x.sample.badge} note={x.sample.note} /> <span className="text-sm text-red-800">{x.sample.note}</span></p>}
           <div className="mt-4">
             {me ? <FavouriteButton propertyId={p.id} initial={saved} labels={x.favourite} />

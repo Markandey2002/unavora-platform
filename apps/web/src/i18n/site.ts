@@ -7,7 +7,7 @@ import type { Lang } from "./dictionaries";
 const en = {
   skip: "Skip to content",
   nav: {
-    home: "Home", about: "About us", properties: "Properties", allProperties: "All properties", residential: "Residential",
+    home: "Home", about: "About us", founder: "Founder & Director", properties: "Properties", allProperties: "All properties", residential: "Residential",
     commercial: "Commercial", plots: "Plots & land", offices: "Office spaces", projects: "Projects", newLaunches: "New launches",
     locations: "Locations", partner: "Channel partner", contact: "Contact us", account: "My account", enquire: "Enquire now",
     menu: "Open menu", close: "Close menu", main: "Main navigation", language: "Language", browseBy: "Browse",
@@ -204,7 +204,7 @@ export type SiteDictionary = typeof en;
 const hi: SiteDictionary = {
   skip: "मुख्य सामग्री पर जाएँ",
   nav: {
-    home: "होम", about: "हमारे बारे में", properties: "संपत्तियाँ", allProperties: "सभी संपत्तियाँ", residential: "आवासीय",
+    home: "होम", about: "हमारे बारे में", founder: "संस्थापक एवं निदेशक", properties: "संपत्तियाँ", allProperties: "सभी संपत्तियाँ", residential: "आवासीय",
     commercial: "व्यावसायिक", plots: "प्लॉट और ज़मीन", offices: "ऑफिस स्पेस", projects: "प्रोजेक्ट", newLaunches: "नए लॉन्च",
     locations: "स्थान", partner: "चैनल पार्टनर", contact: "संपर्क करें", account: "मेरा खाता", enquire: "अभी पूछताछ करें",
     menu: "मेनू खोलें", close: "मेनू बंद करें", main: "मुख्य नेविगेशन", language: "भाषा", browseBy: "देखें",

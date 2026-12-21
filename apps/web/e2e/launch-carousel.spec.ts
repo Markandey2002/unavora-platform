@@ -14,7 +14,9 @@ test("New launches starts within the first screen and the page never scrolls sid
   expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBe(0);
 });
 
-test("carousel: arrows, keyboard and snap; no autoplay", async ({ page }) => {
+test("carousel: arrows, keyboard and snap; still with reduced motion", async ({ page }) => {
+  // auto-scroll is covered by responsive.spec.ts; with reduced motion the carousel must stay still
+  await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("/en");
   const carousel = page.getByTestId("launch-carousel");
   test.skip((await carousel.count()) === 0, "Discover panel mode (no launches or project styles)");
@@ -31,8 +33,9 @@ test("carousel: arrows, keyboard and snap; no autoplay", async ({ page }) => {
     test.info().annotations.push({ type: "note", description: "all cards fit or phone layout: arrows hidden" });
   } else {
     const prev = carousel.getByTestId("carousel-prev");
-    await expect(prev).toBeDisabled();
-    await expect(next).toHaveAccessibleName(/Next/);
+    // looping carousels (auto-scroll sections) can always go back; a plain carousel starts at its first card
+    if ((await carousel.getByTestId("carousel-clones").count()) === 0) await expect(prev).toBeDisabled();
+    await expect(next).toHaveAccessibleName(/next/i);
     await next.focus();
     await page.keyboard.press("Enter");                      // keyboard operates the arrow button
     await expect.poll(left).toBeGreaterThan(start);
@@ -44,5 +47,5 @@ test("carousel: arrows, keyboard and snap; no autoplay", async ({ page }) => {
   await track.focus();
   await expect(track).toBeFocused();
   // snap points on every card
-  expect(await track.evaluate((e) => getComputedStyle(e.firstElementChild!).scrollSnapAlign)).toContain("start");
+  expect(await track.evaluate((e) => getComputedStyle(e.querySelector("li")!).scrollSnapAlign)).toContain("start");
 });

@@ -95,7 +95,7 @@ export async function HomeView({ lang, blocks, preview = false }: { lang: Lang; 
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
           {launches.items.length > 0 ? (
             <>
-              <Carousel label={x.launch.title} prev={x.launch.prevCards} next={x.launch.nextCards} goTo={x.launch.goTo} pause={x.launch.pauseAuto} play={x.launch.playAuto} autoplay testId="launch-carousel"
+              <Carousel label={x.launch.title} prev={x.launch.prevCards} next={x.launch.nextCards} goTo={x.launch.goTo} autoplay testId="launch-carousel"
                 header={<LaunchHeading id="launch-title" eyebrow={x.launch.eyebrow} title={x.launch.title} />}
                 extra={launches.total > 0 ? <Link href={`/${lang}/projects`} className={`${btn.text} hidden whitespace-nowrap sm:inline-flex`}>{s.launches.viewAll}<Arrow className="size-4" /></Link> : null}>
                 {launches.items.map((p, i) => <ProjectCard key={p.id} p={p} lang={lang} s={s} x={x} eager={i === 0} />)}
@@ -113,7 +113,7 @@ export async function HomeView({ lang, blocks, preview = false }: { lang: Lang; 
             </>
           ) : projectStyles.length > 0 ? (
             <>
-              <Carousel label={x.showcase.projectStylesTitle} prev={x.launch.prevCards} next={x.launch.nextCards} goTo={x.launch.goTo} pause={x.launch.pauseAuto} play={x.launch.playAuto} autoplay testId="launch-carousel"
+              <Carousel label={x.showcase.projectStylesTitle} prev={x.launch.prevCards} next={x.launch.nextCards} goTo={x.launch.goTo} autoplay testId="launch-carousel"
                 header={<LaunchHeading id="launch-title" eyebrow={x.showcase.discoverEyebrow} title={x.showcase.projectStylesTitle} />}>
                 {projectStyles.map((it) => <ShowcaseCard key={it.id} lang={lang} it={it} sc={x.showcase} />)}
                 <li className="flex flex-col justify-between bg-navy p-8 text-ivory" data-testid="launch-register">
@@ -158,7 +158,7 @@ export async function HomeView({ lang, blocks, preview = false }: { lang: Lang; 
       {/* 5. Featured properties (director-chosen first, then newest) */}
       <section aria-labelledby="featured-title" className="bg-sand/60">
         <div className="mx-auto max-w-7xl px-4 py-16 sm:px-6 lg:px-8 lg:py-24">
-          <Carousel label={s.featured.title} prev={x.launch.prevCards} next={x.launch.nextCards} goTo={x.launch.goTo} pause={x.launch.pauseAuto} play={x.launch.playAuto} autoplay testId="featured-carousel"
+          <Carousel label={s.featured.title} prev={x.launch.prevCards} next={x.launch.nextCards} goTo={x.launch.goTo} autoplay testId="featured-carousel"
             header={<SectionHeading id="featured-title" eyebrow={s.featured.eyebrow} title={s.featured.title} sub={s.featured.sub} />}
             extra={<Link href={`/${lang}/properties`} className={`${btn.text} hidden whitespace-nowrap sm:inline-flex`}>{s.featured.viewAll}<Arrow className="size-4" /></Link>}>
             {featured.items.map((p) => <PropertyCard key={p.id} p={p} lang={lang} t={t} s={s} />)}
@@ -446,20 +446,20 @@ export async function HomeView({ lang, blocks, preview = false }: { lang: Lang; 
         <div className="absolute inset-0 -z-10">
           {heroImage ? (
             <Image src={heroImage.src} alt={heroImage.alt} fill preload fetchPriority="high"
-              sizes="100vw" className="object-cover object-[78%_50%] md:object-[70%_50%]" />
+              sizes="100vw" className="object-cover object-[78%_50%] md:object-[70%_50%] 2xl:object-[70%_40%]" />
           ) : (
             <HeroArt title={s.hero.art} />
           )}
           <div className="absolute inset-0 bg-gradient-to-r from-navy/90 via-navy/60 to-navy/20 md:from-navy md:via-navy/60 md:to-transparent" />
           <div className="absolute inset-x-0 bottom-0 h-2/3 bg-gradient-to-t from-navy/90 via-navy/40 to-transparent" />
         </div>
-        <div className="mx-auto max-w-7xl px-4 pb-6 pt-7 sm:px-6 sm:pb-28 sm:pt-12 lg:px-8 lg:pb-[5.5rem] lg:pt-10">
+        <div className="mx-auto max-w-7xl px-4 pb-6 pt-7 sm:px-6 sm:pb-28 sm:pt-12 lg:px-8 lg:pb-[5.5rem] lg:pt-10 2xl:pb-28 2xl:pt-16">
           <div className="max-w-xl lg:max-w-4xl">
             <div className="rise"><Eyebrow light>{hero?.eyebrow ?? company.settings.display_name ?? s.hero.eyebrow}</Eyebrow></div>
-            <h1 id="hero-title" className="rise rise-2 font-display mt-4 text-[2.1rem] font-semibold leading-[1.04] min-[400px]:text-[2.4rem] sm:mt-4 sm:text-5xl lg:max-w-3xl lg:text-[3.5rem]">
+            <h1 id="hero-title" className="rise rise-2 font-display mt-4 text-[2.1rem] font-semibold leading-[1.04] min-[400px]:text-[2.4rem] sm:mt-4 sm:text-5xl lg:max-w-3xl lg:text-[clamp(3.5rem,1.2rem+3vw,4.75rem)] 2xl:max-w-4xl">
               {hero?.title ?? s.hero.title}
             </h1>
-            <p className="rise rise-3 mt-4 max-w-md text-[0.95rem] leading-relaxed text-ivory/85 sm:max-w-xl sm:text-lg lg:max-w-4xl">{hero?.sub ?? s.hero.sub}</p>
+            <p className="rise rise-3 mt-4 max-w-md text-[0.95rem] leading-relaxed text-ivory/85 sm:max-w-xl sm:text-lg lg:max-w-4xl 2xl:text-xl">{hero?.sub ?? s.hero.sub}</p>
             <div className="rise rise-3 mt-6 grid grid-cols-1 gap-3 min-[360px]:grid-cols-2 sm:mt-7 sm:flex">
               <Link href={`/${lang}/properties`} className={`${btn.gold} !px-3 !text-[0.72rem] !tracking-[0.1em] sm:!px-6 sm:!text-[0.8rem] sm:!tracking-[0.16em]`}>{hero?.primaryLabel ?? s.hero.explore}<Arrow className="hidden size-4 sm:block" /></Link>
               <Link href={`/${lang}/contact`} className={`${btn.outlineLight} !px-3 !text-[0.72rem] !tracking-[0.1em] sm:!px-6 sm:!text-[0.8rem] sm:!tracking-[0.16em]`}>{hero?.secondaryLabel ?? s.hero.contact}</Link>
