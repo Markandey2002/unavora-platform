@@ -25,6 +25,26 @@ compose() { local dir="$1"; shift; docker compose --project-directory "$dir" -f 
 # Reads KEY from a KEY=value file without sourcing it (values are never executed or printed).
 env_value() { sed -n "s/^$2=//p" "$1" | tail -n 1; }
 
+# Certificate requests (Let's Encrypt). ACME_ENABLED from SSM (/unavora/<env>/deploy/, fetched into
+# $CONFIG/deploy.env) normalised to true|false: surrounding spaces/quotes/CR removed, case ignored, absent = false.
+# Anything else returns 1 so the caller can refuse instead of silently leaving certificates off.
+acme_enabled() {
+  local v; v="$(env_value "$CONFIG/deploy.env" ACME_ENABLED 2> /dev/null | tr -d "[:space:]\"'" | tr '[:upper:]' '[:lower:]')"
+  case "$v" in true|false) echo "$v" ;; "") echo false ;; *) return 1 ;; esac
+}
+
+# certbot reads ACME_ENABLED only when its container is created, so every deploy/rollback writes the CURRENT value
+# into the release's .env and recreates certbot (it keeps no state outside /srv/unavora/letsencrypt and /srv/unavora/acme).
+apply_acme() {   # apply_acme <release-dir> <true|false>
+  if grep -q '^ACME_ENABLED=' "$1/.env"; then sed -i "s/^ACME_ENABLED=.*/ACME_ENABLED=$2/" "$1/.env"
+  else echo "ACME_ENABLED=$2" >> "$1/.env"; fi
+}
+recreate_certbot() {   # recreate_certbot <release-dir>
+  compose "$1" up -d --no-deps --force-recreate certbot > /dev/null
+  log "certbot recreated; certificate requests (ACME_ENABLED) = $(docker inspect --format '{{range .Config.Env}}{{println .}}{{end}}' \
+    unavora-certbot-1 2> /dev/null | sed -n 's/^ACME_ENABLED=//p')"
+}
+
 # Appends one JSON line to the deployment log (metadata only, never secrets).
 record() {   # record <event> <status> [key=value ...]
   mkdir -p "$LOGS"

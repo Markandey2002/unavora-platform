@@ -29,7 +29,11 @@ fi
 [ "$target" != "$live" ] || fail "$(basename "$target") is already live"
 
 log "rolling back $(basename "$live" | cut -c1-12) -> $(basename "$target" | cut -c1-12) (images only)"
+# Keep the CURRENT certificate setting (last read from SSM by deploy.sh), not the value saved with the old release.
+acme="$(acme_enabled)" || fail "ACME_ENABLED in $CONFIG/deploy.env must be true or false"
+apply_acme "$target" "$acme"
 compose "$target" up -d --remove-orphans
+recreate_certbot "$target"
 if wait_healthy "${HEALTH_TIMEOUT:-600}"; then
   ln -sfn "$target" "$CURRENT"
   record rollback ok "from=$(basename "$live")" "to=$(basename "$target")"
