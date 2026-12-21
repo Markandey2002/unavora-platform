@@ -1,0 +1,269 @@
+# UNAVORA ANANT REAL ESTATE — production release to the single EC2 instance (D-050, docs/GITHUB_ACTIONS_SETUP.md).
+#
+#   green `ci` on a push to main ──► build & push images (ECR, immutable commit-SHA tags) ──► WAIT for a required
+#   reviewer on the `production` environment ──► deploy through AWS Systems Manager ──► health checks ──► record
+#
+# Never runs for pull requests or feature branches. No AWS keys are stored in GitHub: each job assumes its own IAM role
+# through GitHub OIDC — `AWS_BUILD_ROLE_ARN` (trusted for refs/heads/main only; ECR push) and
+# `AWS_PRODUCTION_DEPLOY_ROLE_ARN` (trusted for the `production` environment only; SSM SendCommand to one instance).
+# Manual run (Actions ► deploy-production ► Run workflow): redeploy a commit on main, or roll back to a kept release.
+# Database migrations run inside the API at start-up after a verified backup (deploy.sh); they are never reversed
+# automatically.
+name: deploy-production
+on:
+  workflow_run:
+    workflows: [ci]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      action:
+        description: "deploy = release a commit on main; rollback = put a kept release back (images only)"
+        type: choice
+        options: [deploy, rollback]
+        default: deploy
+      sha:
+        description: "deploy: commit on main (empty = tip of main). rollback: release SHA (empty = previous release)"
+        required: false
+        default: ""
+permissions:
+  contents: read
+concurrency:
+  group: deploy-production       # one production change at a time; never cancel a running deployment
+  cancel-in-progress: false
+
+env:
+  AWS_REGION: ${{ vars.AWS_REGION }}
+  REGISTRY: ${{ vars.ECR_REGISTRY }}
+
+jobs:
+  resolve:
+    name: Resolve commit
+    if: >
+      (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main') ||
+      (github.event_name == 'workflow_run' && github.event.workflow_run.conclusion == 'success'
+       && github.event.workflow_run.event == 'push' && github.event.workflow_run.head_branch == 'main')
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      sha: ${{ steps.sha.outputs.sha }}
+      action: ${{ steps.sha.outputs.action }}
+    steps:
+      - name: Check repository settings
+        run: |
+          for v in AWS_REGION REGISTRY; do [ -n "${!v}" ] || { echo "::error::repository variable for $v is not set"; exit 1; }; done
+          [[ "$REGISTRY" =~ ^[0-9]{12}\.dkr\.ecr\.${AWS_REGION}\.amazonaws\.com$ ]] \
+            || { echo "::error::ECR_REGISTRY must be <account>.dkr.ecr.${AWS_REGION}.amazonaws.com"; exit 1; }
+      - uses: actions/checkout@v7
+        with: { fetch-depth: 0, ref: main }
+      - id: sha
+        env:
+          RUN_SHA: ${{ github.event.workflow_run.head_sha }}
+          INPUT_SHA: ${{ inputs.sha }}
+          ACTION: ${{ inputs.action || 'deploy' }}
+        run: |
+          echo "action=$ACTION" >> "$GITHUB_OUTPUT"
+          if [ "$ACTION" = rollback ]; then
+            [ -z "$INPUT_SHA" ] || [[ "$INPUT_SHA" =~ ^[0-9a-f]{40}$ ]] || { echo "::error::rollback SHA must be 40 hex characters"; exit 1; }
+            echo "sha=$INPUT_SHA" >> "$GITHUB_OUTPUT"; exit 0
+          fi
+          sha="$(git rev-parse --verify "${RUN_SHA:-${INPUT_SHA:-origin/main}}^{commit}")"
+          git merge-base --is-ancestor "$sha" origin/main || { echo "::error::$sha is not on main"; exit 1; }
+          echo "sha=$sha" >> "$GITHUB_OUTPUT"
+          echo "Release candidate: $sha" >> "$GITHUB_STEP_SUMMARY"
+
+  images:
+    name: Build and push images (TARGET_PLATFORM, default linux/amd64)
+    needs: resolve
+    if: needs.resolve.outputs.action == 'deploy'
+    # Default linux/amd64 for the existing t3 (x86) instance. For a Graviton (t4g) instance set the repository variable
+    # TARGET_PLATFORM=linux/arm64: the job then runs on GitHub's native arm64 runner (free for public repositories).
+    runs-on: ${{ (vars.TARGET_PLATFORM || 'linux/amd64') == 'linux/arm64' && 'ubuntu-24.04-arm' || 'ubuntu-latest' }}
+    timeout-minutes: 45
+    permissions:
+      contents: read
+      id-token: write
+    env:
+      SHA: ${{ needs.resolve.outputs.sha }}
+      PLATFORM: ${{ vars.TARGET_PLATFORM || 'linux/amd64' }}
+      SITE_URL: ${{ vars.PRODUCTION_SITE_URL }}
+    steps:
+      - run: |
+          case "$SITE_URL" in https://*) ;; *) echo "::error::repository variable PRODUCTION_SITE_URL must be https://…"; exit 1;; esac
+      - uses: actions/checkout@v7
+        with: { ref: "${{ needs.resolve.outputs.sha }}" }
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ vars.AWS_BUILD_ROLE_ARN }}
+          aws-region: ${{ vars.AWS_REGION }}
+          role-session-name: unavora-build-${{ github.run_id }}
+      - uses: aws-actions/amazon-ecr-login@v2
+      - uses: docker/setup-buildx-action@v3
+      # Tags are immutable in ECR: a re-run for the same commit reuses what was pushed.
+      - id: exists
+        run: |
+          check() { aws ecr describe-images --repository-name "$1" --image-ids imageTag="$2" > /dev/null 2>&1 && echo true || echo false; }
+          {
+            echo "api=$(check unavora-api "$SHA")"
+            echo "web=$(check unavora-web "$SHA-production")"
+            echo "edge=$(check unavora-edge "$SHA")"
+          } >> "$GITHUB_OUTPUT"
+      - name: API image
+        if: steps.exists.outputs.api != 'true'
+        uses: docker/build-push-action@v6
+        with:
+          context: services/api
+          platforms: ${{ env.PLATFORM }}
+          push: true
+          tags: ${{ env.REGISTRY }}/unavora-api:${{ env.SHA }}
+          cache-from: type=gha,scope=prod-api
+          cache-to: type=gha,scope=prod-api,mode=max
+          provenance: false
+      - name: Web image (production build arguments)
+        if: steps.exists.outputs.web != 'true'
+        uses: docker/build-push-action@v6
+        with:
+          context: apps/web
+          platforms: ${{ env.PLATFORM }}
+          push: true
+          tags: ${{ env.REGISTRY }}/unavora-web:${{ env.SHA }}-production
+          build-args: |
+            NEXT_PUBLIC_SITE_URL=${{ env.SITE_URL }}
+            MEDIA_PUBLIC_URL=${{ env.SITE_URL }}/media/
+          cache-from: type=gha,scope=prod-web
+          cache-to: type=gha,scope=prod-web,mode=max
+          provenance: false
+      - name: Edge image (nginx + deployment bundle)
+        if: steps.exists.outputs.edge != 'true'
+        uses: docker/build-push-action@v6
+        with:
+          context: infra/ec2
+          file: infra/ec2/edge.Dockerfile
+          platforms: ${{ env.PLATFORM }}
+          push: true
+          tags: ${{ env.REGISTRY }}/unavora-edge:${{ env.SHA }}
+          provenance: false
+      - name: Validate the pushed images
+        run: |
+          for ref in "unavora-api:$SHA" "unavora-web:$SHA-production" "unavora-edge:$SHA"; do
+            digest="$(aws ecr describe-images --repository-name "${ref%%:*}" --image-ids imageTag="${ref#*:}" \
+              --query 'imageDetails[0].imageDigest' --output text)" || { echo "::error::$ref missing in ECR"; exit 1; }
+            echo "- \`$ref\` \`$digest\`" >> "$GITHUB_STEP_SUMMARY"
+          done
+
+  deploy:
+    name: Production (manual approval)
+    needs: [resolve, images]
+    if: always() && needs.resolve.result == 'success' && (needs.images.result == 'success' || needs.images.result == 'skipped')
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    # Required reviewer(s) on this environment make the job wait for a human approval (GitHub Settings ► Environments).
+    environment:
+      name: production
+      url: ${{ vars.PRODUCTION_SITE_URL }}
+    permissions:
+      contents: read
+      id-token: write
+      deployments: read
+    env:
+      SHA: ${{ needs.resolve.outputs.sha }}
+      ACTION: ${{ needs.resolve.outputs.action }}
+      INSTANCE_ID: ${{ vars.EC2_INSTANCE_ID }}
+      SITE_URL: ${{ vars.PRODUCTION_SITE_URL }}
+      PUBLIC_CHECKS: ${{ vars.PUBLIC_CHECKS || 'false' }}   # true once DNS points at the instance
+    steps:
+      - name: Check environment settings
+        run: |
+          [[ "$INSTANCE_ID" =~ ^i-[0-9a-f]{8,17}$ ]] || { echo "::error::environment variable EC2_INSTANCE_ID is not set"; exit 1; }
+      - uses: actions/checkout@v7
+        with: { fetch-depth: 0, ref: main }
+      - name: Migrations in this release (for the record)
+        if: env.ACTION == 'deploy'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          prev="$(gh api "repos/${GITHUB_REPOSITORY}/deployments?environment=production&per_page=20" \
+                   --jq '[.[] | .sha] | .[]' | while read -r s; do [ "$s" != "$SHA" ] && { echo "$s"; break; }; done || true)"
+          {
+            echo "### Release ${SHA:0:12}"
+            if [ -n "$prev" ] && git cat-file -e "$prev^{commit}" 2>/dev/null; then
+              echo "Previous production deployment: ${prev:0:12}"
+              echo "New or changed migrations:"
+              git diff --name-status "$prev" "$SHA" -- services/api/src/main/resources/db/migration | sed 's/^/- /' || true
+            else
+              echo "No previous production deployment recorded (first release): all migrations apply to an empty database."
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ vars.AWS_PRODUCTION_DEPLOY_ROLE_ARN }}
+          aws-region: ${{ vars.AWS_REGION }}
+          role-session-name: unavora-deploy-${{ github.run_id }}
+      - name: Systems Manager connectivity
+        run: |
+          ping="$(aws ssm describe-instance-information --filters "Key=InstanceIds,Values=$INSTANCE_ID" \
+                   --query 'InstanceInformationList[0].PingStatus' --output text)"
+          [ "$ping" = Online ] || { echo "::error::$INSTANCE_ID is not reachable through Systems Manager (PingStatus=$ping)"; exit 1; }
+          echo "SSM: $INSTANCE_ID Online"
+      - name: Release images exist
+        if: env.ACTION == 'deploy'
+        run: |
+          aws ecr describe-images --repository-name unavora-api --image-ids imageTag="$SHA" > /dev/null
+          aws ecr describe-images --repository-name unavora-web --image-ids imageTag="$SHA-production" > /dev/null
+          aws ecr describe-images --repository-name unavora-edge --image-ids imageTag="$SHA" > /dev/null
+      - name: Deploy / roll back through Systems Manager
+        run: |
+          API_IMAGE="${REGISTRY}/unavora-api:${SHA}"; WEB_IMAGE="${REGISTRY}/unavora-web:${SHA}-production"
+          EDGE_IMAGE="${REGISTRY}/unavora-edge:${SHA}"
+          if [ "$ACTION" = deploy ]; then
+            # The instance copies the deployment bundle out of the edge image into a release folder, then runs it.
+            script=$(cat <<EOF
+          set -euo pipefail
+          export AWS_REGION='${AWS_REGION}'
+          aws ecr get-login-password --region '${AWS_REGION}' | docker login --username AWS --password-stdin '${REGISTRY}' > /dev/null
+          docker pull -q '${EDGE_IMAGE}'
+          rel='/srv/unavora/releases/${SHA}'
+          rm -rf "\$rel.tmp" && mkdir -p "\$rel.tmp"
+          cid=\$(docker create '${EDGE_IMAGE}')
+          docker cp "\$cid:/bundle/." "\$rel.tmp/"
+          docker rm "\$cid" > /dev/null
+          rm -rf "\$rel" && mv "\$rel.tmp" "\$rel"
+          bash "\$rel/deploy.sh" production '${API_IMAGE}' '${WEB_IMAGE}' '${EDGE_IMAGE}'
+          bash "\$rel/healthcheck.sh"
+          EOF
+            )
+          else
+            script="set -euo pipefail; bash /srv/unavora/current/rollback.sh ${SHA}; bash /srv/unavora/current/healthcheck.sh"
+          fi
+          params=$(jq -n --arg s "$script" '{commands: [$s], executionTimeout: ["2400"]}')
+          command_id=$(aws ssm send-command --instance-ids "$INSTANCE_ID" --document-name AWS-RunShellScript \
+            --comment "unavora production ${ACTION} ${SHA:0:12}" --parameters "$params" \
+            --query Command.CommandId --output text)
+          echo "SSM command $command_id"
+          status=Pending
+          for _ in $(seq 1 240); do
+            sleep 10
+            status=$(aws ssm get-command-invocation --command-id "$command_id" --instance-id "$INSTANCE_ID" \
+              --query Status --output text 2>/dev/null || echo Pending)
+            case "$status" in Pending|InProgress|Delayed) continue;; *) break;; esac
+          done
+          aws ssm get-command-invocation --command-id "$command_id" --instance-id "$INSTANCE_ID" \
+            --query StandardOutputContent --output text || true
+          echo "----- stderr -----"
+          aws ssm get-command-invocation --command-id "$command_id" --instance-id "$INSTANCE_ID" \
+            --query StandardErrorContent --output text || true
+          echo "- ${ACTION}: SSM command \`$command_id\` ended **$status**" >> "$GITHUB_STEP_SUMMARY"
+          [ "$status" = Success ] || { echo "::error::${ACTION} on $INSTANCE_ID ended with status $status (see output above; deploy.sh rolls back automatically)"; exit 1; }
+      - name: Public checks through nginx and TLS
+        if: env.PUBLIC_CHECKS == 'true'
+        run: |
+          for path in /en /hi /robots.txt /sitemap.xml; do
+            ok=false
+            for _ in $(seq 1 12); do curl -fsS -o /dev/null --max-time 15 "${SITE_URL}${path}" && { ok=true; break; }; sleep 5; done
+            $ok || { echo "::error::${SITE_URL}${path} is not answering"; exit 1; }
+            echo "OK ${SITE_URL}${path}"
+          done
+          for path in /internal/v1/staff-auth/session /actuator/health /api/v1/public/properties; do
+            code=$(curl -s -o /dev/null -w '%{http_code}' --max-time 15 "${SITE_URL}${path}")
+            case "$code" in 404|403) echo "OK ${path} -> ${code}";; *) echo "::error::${path} answered ${code} (expected 404)"; exit 1;; esac
+          done

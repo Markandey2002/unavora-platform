@@ -1,0 +1,35 @@
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Sid": "UnavoraReadOnlyAudit",
+      "Effect": "Allow",
+      "Action": [
+        "sts:GetCallerIdentity",
+        "ec2:Describe*",
+        "cloudwatch:GetMetricStatistics",
+        "cloudwatch:ListMetrics",
+        "dlm:GetLifecyclePolicies",
+        "ssm:DescribeInstanceInformation",
+        "rds:DescribeDBInstances",
+        "rds:DescribeDBSnapshots",
+        "ecr:DescribeRepositories",
+        "ecr:DescribeImages",
+        "elasticloadbalancing:DescribeLoadBalancers",
+        "s3:ListAllMyBuckets",
+        "s3:GetBucketLocation",
+        "s3:GetEncryptionConfiguration",
+        "s3:GetBucketPublicAccessBlock",
+        "iam:ListOpenIDConnectProviders",
+        "iam:ListRoles",
+        "ses:GetAccount",
+        "ses:ListEmailIdentities",
+        "ce:GetCostAndUsage",
+        "ce:GetCostForecast",
+        "budgets:ViewBudget",
+        "freetier:GetFreeTierUsage"
+      ],
+      "Resource": "*"
+    }
+  ]
+}

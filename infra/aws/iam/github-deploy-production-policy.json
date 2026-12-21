@@ -1,0 +1,36 @@
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Sid": "VerifyReleaseImagesExist",
+      "Effect": "Allow",
+      "Action": "ecr:DescribeImages",
+      "Resource": [
+        "arn:aws:ecr:REGION:ACCOUNT_ID:repository/unavora-api",
+        "arn:aws:ecr:REGION:ACCOUNT_ID:repository/unavora-web",
+        "arn:aws:ecr:REGION:ACCOUNT_ID:repository/unavora-edge"
+      ]
+    },
+    {
+      "Sid": "RunShellOnTheProductionInstanceOnly",
+      "Effect": "Allow",
+      "Action": "ssm:SendCommand",
+      "Resource": [
+        "arn:aws:ssm:REGION::document/AWS-RunShellScript",
+        "arn:aws:ec2:REGION:ACCOUNT_ID:instance/PRODUCTION_INSTANCE_ID"
+      ]
+    },
+    {
+      "Sid": "CheckInstanceIsManaged",
+      "Effect": "Allow",
+      "Action": "ssm:DescribeInstanceInformation",
+      "Resource": "*"
+    },
+    {
+      "Sid": "ReadOwnCommandResults",
+      "Effect": "Allow",
+      "Action": ["ssm:GetCommandInvocation", "ssm:ListCommandInvocations"],
+      "Resource": "*"
+    }
+  ]
+}

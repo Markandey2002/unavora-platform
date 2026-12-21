@@ -1,0 +1,19 @@
+{
+  "Rules": [
+    { "ID": "postgres-daily-14-days",    "Status": "Enabled", "Filter": { "Prefix": "postgres/daily/" },
+      "Expiration": { "Days": 14 },  "NoncurrentVersionExpiration": { "NoncurrentDays": 7 } },
+    { "ID": "postgres-weekly-8-weeks",   "Status": "Enabled", "Filter": { "Prefix": "postgres/weekly/" },
+      "Expiration": { "Days": 56 },  "NoncurrentVersionExpiration": { "NoncurrentDays": 7 } },
+    { "ID": "postgres-monthly-6-months", "Status": "Enabled", "Filter": { "Prefix": "postgres/monthly/" },
+      "Transitions": [ { "Days": 30, "StorageClass": "GLACIER_IR" } ],
+      "Expiration": { "Days": 186 }, "NoncurrentVersionExpiration": { "NoncurrentDays": 7 } },
+    { "ID": "postgres-predeploy-30-days", "Status": "Enabled", "Filter": { "Prefix": "postgres/predeploy/" },
+      "Expiration": { "Days": 30 },  "NoncurrentVersionExpiration": { "NoncurrentDays": 7 } },
+    { "ID": "postgres-manual-90-days",   "Status": "Enabled", "Filter": { "Prefix": "postgres/manual/" },
+      "Expiration": { "Days": 90 },  "NoncurrentVersionExpiration": { "NoncurrentDays": 7 } },
+    { "ID": "media-old-versions-90-days", "Status": "Enabled", "Filter": { "Prefix": "media/" },
+      "NoncurrentVersionExpiration": { "NoncurrentDays": 90 } },
+    { "ID": "abort-incomplete-uploads",  "Status": "Enabled", "Filter": { "Prefix": "" },
+      "AbortIncompleteMultipartUpload": { "DaysAfterInitiation": 2 } }
+  ]
+}
