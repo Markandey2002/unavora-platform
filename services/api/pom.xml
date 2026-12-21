@@ -6,7 +6,7 @@
   <parent>
     <groupId>org.springframework.boot</groupId>
     <artifactId>spring-boot-starter-parent</artifactId>
-    <version>4.0.0</version>
+    <version>4.0.11</version>
     <relativePath/>
   </parent>
 
@@ -17,7 +17,9 @@
 
   <properties>
     <java.version>21</java.version>
+    <springdoc.version>3.0.3</springdoc.version>
     <archunit.version>1.4.1</archunit.version>
+    <aws.sdk.version>2.31.1</aws.sdk.version>
   </properties>
 
   <dependencies>
@@ -27,7 +29,19 @@
     <dependency><groupId>org.springframework.boot</groupId><artifactId>spring-boot-starter-security</artifactId></dependency>
     <dependency><groupId>org.springframework.boot</groupId><artifactId>spring-boot-starter-security-oauth2-resource-server</artifactId></dependency>
     <dependency><groupId>org.springframework.boot</groupId><artifactId>spring-boot-starter-actuator</artifactId></dependency>
+    <!-- OpenAPI document + Swagger UI. Disabled by default; enabled only in the local profile (application-local.yml, OpenApiConfig). -->
+    <dependency><groupId>org.springdoc</groupId><artifactId>springdoc-openapi-starter-webmvc-ui</artifactId><version>${springdoc.version}</version></dependency>
     <dependency><groupId>org.springframework.boot</groupId><artifactId>spring-boot-starter-flyway</artifactId></dependency>
+    <!-- Notifications: SMTP for local Mailpit; Amazon SES v2 (HTTP client: JDK URLConnection, no Netty/Apache stack) -->
+    <dependency><groupId>org.springframework.boot</groupId><artifactId>spring-boot-starter-mail</artifactId></dependency>
+    <dependency>
+      <groupId>software.amazon.awssdk</groupId><artifactId>sesv2</artifactId><version>${aws.sdk.version}</version>
+      <exclusions>
+        <exclusion><groupId>software.amazon.awssdk</groupId><artifactId>netty-nio-client</artifactId></exclusion>
+        <exclusion><groupId>software.amazon.awssdk</groupId><artifactId>apache-client</artifactId></exclusion>
+      </exclusions>
+    </dependency>
+    <dependency><groupId>software.amazon.awssdk</groupId><artifactId>url-connection-client</artifactId><version>${aws.sdk.version}</version></dependency>
     <dependency><groupId>org.flywaydb</groupId><artifactId>flyway-database-postgresql</artifactId></dependency>
     <dependency><groupId>org.postgresql</groupId><artifactId>postgresql</artifactId><scope>runtime</scope></dependency>
 

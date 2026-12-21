@@ -87,7 +87,7 @@ export default async function LocationPage({ params }: Props) {
             <Link href={`/${lang}/properties?city=${encodeURIComponent(c.city)}`} className={btn.outline}>{x.locationPage.all}</Link>
           </div>
           {listings.items.length === 0 ? <p className="mt-8 text-muted">{x.locationPage.empty}</p> : (
-            <ul className="mt-8 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+            <ul className="mt-8 grid gap-6 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4">
               {listings.items.slice(0, 6).map((p) => <PropertyCard key={p.id} p={p} lang={lang} t={t} s={s} />)}
             </ul>
           )}

@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { cookies } from "next/headers";
 import { notFound } from "next/navigation";
+import { ContactPreferences } from "@/components/ContactPreferences";
 import { CustomerRequestForm } from "@/components/CustomerRequestForm";
 import { WhatsAppVerify } from "@/components/WhatsAppVerify";
 import { getDictionary, isLang } from "@/i18n/dictionaries";
@@ -46,9 +47,13 @@ export default async function AccountPage({
 
   const x = getExtraDictionary(lang);
   const session = sessionFrom(await cookies());
-  const [actRes, favRes] = session ? await Promise.all([customerApi.activity(session, lang), customerApi.favourites(session, lang)]) : [null, null];
+  const [actRes, favRes, msgRes, prefRes] = session
+    ? await Promise.all([customerApi.activity(session, lang), customerApi.favourites(session, lang), customerApi.notifications(session), customerApi.preferences(session)])
+    : [null, null, null, null];
   const activity = actRes?.ok ? actRes.data : { requests: [], visits: [] };
   const favourites = favRes?.ok ? favRes.data : [];
+  const messages = msgRes?.ok ? msgRes.data : [];
+  const prefs = prefRes?.ok ? prefRes.data : null;
 
   return (
     <div className="grid gap-8 lg:grid-cols-2">
@@ -79,7 +84,7 @@ export default async function AccountPage({
         )}
       </section>
       <section>
-        {me.whatsappVerified ? <CustomerRequestForm t={t} /> : <p className="text-muted">{t.verifyFirst}</p>}
+        {me.whatsappVerified ? <CustomerRequestForm t={t} ack={x.account.requestAck} /> : <p className="text-muted">{t.verifyFirst}</p>}
       </section>
 
       <section aria-labelledby="saved" className="bg-white p-6 shadow-[var(--shadow-card)] lg:col-span-2">
@@ -127,6 +132,32 @@ export default async function AccountPage({
             ))}
           </ul>
         )}
+      </section>
+
+      <section aria-labelledby="my-messages" className="bg-white p-6 shadow-[var(--shadow-card)]">
+        <h2 id="my-messages" className="font-display text-2xl font-semibold">{x.account.messages}</h2>
+        <p className="mt-1 text-xs text-muted">{x.account.messagesNote}</p>
+        {messages.length === 0 ? <p className="mt-3 text-sm text-muted">{x.account.noMessages}</p> : (
+          <ul className="mt-4 divide-y divide-navy/10" data-testid="my-messages">
+            {messages.map((m) => (
+              <li key={m.id} className="flex flex-wrap items-baseline justify-between gap-2 py-3 text-sm">
+                <span className="min-w-0"><span className="font-semibold">{x.account.template[m.template] ?? m.template}</span>
+                  <span className="block break-all text-xs text-muted">{x.account.channel[m.channel] ?? m.channel} · {m.to} · {fmt(m.createdAt, lang)}</span></span>
+                <span className={`px-2 py-0.5 text-xs font-semibold ${m.status === "failed" || m.status === "dead" ? "bg-red-100 text-red-800" : "bg-gold-100"}`}>
+                  {x.account.messageStatus[m.status] ?? m.status}</span>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+
+      <section aria-labelledby="prefs" className="bg-white p-6 shadow-[var(--shadow-card)]">
+        {prefs ? (
+          <ContactPreferences marketing={prefs.marketing} labels={{
+            title: x.account.prefsTitle, service: x.account.prefsService, on: x.account.prefsMarketingOn, off: x.account.prefsMarketingOff,
+            withdraw: x.account.prefsWithdraw, withdrawn: x.account.prefsWithdrawn, note: x.account.prefsNote, error: t.errorGeneric,
+          }} />
+        ) : <h2 id="prefs" className="font-display text-2xl font-semibold">{x.account.prefsTitle}</h2>}
       </section>
     </div>
   );

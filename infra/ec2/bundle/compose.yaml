@@ -1,0 +1,182 @@
+# UNAVORA ANANT REAL ESTATE — production (or staging) containers on ONE EC2 instance (decision D-050).
+#
+# Started ONLY by deploy.sh / rollback.sh, which write `.env` next to this file (image tags, domain, limits) and the
+# secret env files in /srv/unavora/config (mode 600, read from SSM Parameter Store). Never start it by hand with
+# `down -v`: data lives in BIND MOUNTS under /srv/unavora (postgres/, data/), which `docker compose down -v` does not
+# delete — but do not rely on that either: production procedures never use `down` at all (docs/PRODUCTION_OPERATIONS.md).
+#
+# Default memory limits fit a 2 GiB instance (basic launch, no ClamAV); raise them in deploy.env on 4 GiB.
+# Public surface: nginx on 80/443 only. PostgreSQL, the API (8080/8081), the website (3000) and clamd (3310) are on
+# private Docker networks; the API actuator and the website are additionally bound to 127.0.0.1 for health checks.
+name: unavora
+
+x-logging: &logging
+  driver: json-file
+  options: { max-size: "10m", max-file: "5" }   # log rotation: at most 50 MB per container
+
+networks:
+  db:                 # PostgreSQL <-> API only. internal = no route to the internet at all.
+    internal: true
+  app:                # API, website, clamd, nginx. Has egress (SES, Google JWKS, Cognito, freshclam updates).
+
+services:
+  postgres:
+    image: ${POSTGRES_IMAGE:-postgres:17.7-alpine}
+    restart: unless-stopped
+    env_file: [/srv/unavora/config/db.env]           # POSTGRES_PASSWORD, APP_DB_PASSWORD (secrets)
+    environment:
+      POSTGRES_USER: postgres                        # superuser: maintenance only, never used by the application
+      POSTGRES_DB: unavora
+      APP_DB_USER: unavora_app                       # owner of database `unavora`, NOT a superuser (init script)
+      PGDATA: /var/lib/postgresql/data/pgdata
+    volumes:
+      - /srv/unavora/postgres:/var/lib/postgresql/data            # persistent, on the encrypted EBS volume
+      - ./postgres-init:/docker-entrypoint-initdb.d:ro            # runs only when the data folder is empty
+    networks: [db]
+    shm_size: 128m
+    command: ["postgres", "-c", "shared_buffers=128MB", "-c", "max_connections=40",
+              "-c", "log_min_duration_statement=2000", "-c", "log_connections=off"]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d unavora"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 30s
+    mem_limit: ${POSTGRES_MEM_LIMIT:-384m}
+    stop_grace_period: 60s                           # let PostgreSQL shut down cleanly
+    logging: *logging
+
+  clamav:
+    # Malware scanning of uploads (D-038). OPTIONAL profile "scanner" (needs ≈ 1.2 GiB → 4 GiB instance): enable with
+    # COMPOSE_PROFILES=scanner + MALWARE_SCANNER=clamd in deploy.env. Without it (basic launch on 2 GiB) uploads stay
+    # `not_scanned` and cannot be approved for the public site — everything else works.
+    image: ${CLAMAV_IMAGE:-clamav/clamav-debian:1.4}
+    profiles: ["scanner"]
+    restart: unless-stopped
+    networks: [app]
+    volumes:
+      - /srv/unavora/clamav:/var/lib/clamav          # signature database survives restarts (less download)
+    healthcheck:
+      test: ["CMD", "clamdcheck.sh"]
+      interval: 60s
+      timeout: 15s
+      retries: 3
+      start_period: 300s                             # first start downloads ~250 MB of signatures
+    mem_limit: ${CLAMAV_MEM_LIMIT:-1280m}
+    logging: *logging
+
+  api:
+    image: ${API_IMAGE:?API_IMAGE}
+    restart: unless-stopped
+    depends_on:
+      postgres: { condition: service_healthy }
+      clamav: { condition: service_started, required: false }
+    env_file: [/srv/unavora/config/api.env]          # SSM /unavora/<env>/api/*
+    environment:
+      SPRING_PROFILES_ACTIVE: ${UNAVORA_ENV:?UNAVORA_ENV}
+      DB_URL: jdbc:postgresql://postgres:5432/unavora
+      DB_USER: unavora_app
+      SITE_URL: https://${DOMAIN:?DOMAIN}
+      MALWARE_SCANNER: ${MALWARE_SCANNER:-none}     # clamd only together with the "scanner" profile
+      CLAMD_HOST: clamav
+      CLAMD_PORT: "3310"
+      UNAVORA_FILES_PRIVATE_DIR: /app/data/private-uploads    # private originals (never served by nginx)
+      UNAVORA_MEDIA_PUBLIC_DIR: /app/data/public-media        # approved copies only, served by nginx at /media/
+      UNAVORA_MEDIA_PUBLIC_BASE_URL: https://${DOMAIN:?DOMAIN}/media
+      JAVA_TOOL_OPTIONS: -Duser.timezone=UTC -XX:MaxRAMPercentage=70
+    volumes:
+      - /srv/unavora/data:/app/data
+    networks: [db, app]
+    ports:
+      - "127.0.0.1:8081:8081"                        # actuator: health checks ON the instance only
+    healthcheck:
+      test: ["CMD-SHELL", "exec 3<>/dev/tcp/127.0.0.1/8081 && printf 'GET /actuator/health/readiness HTTP/1.0\\r\\n\\r\\n' >&3 && grep -q '\"UP\"' <&3"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 120s
+    mem_limit: ${API_MEM_LIMIT:-640m}
+    stop_grace_period: 30s
+    logging: *logging
+
+  web:
+    image: ${WEB_IMAGE:?WEB_IMAGE}
+    restart: unless-stopped
+    depends_on: [api]
+    env_file: [/srv/unavora/config/web.env]          # SSM /unavora/<env>/web/*
+    environment:
+      API_INTERNAL_URL: http://api:8080
+      SITE_URL: https://${DOMAIN:?DOMAIN}
+      NODE_ENV: production
+      NEXT_TELEMETRY_DISABLED: "1"
+      NODE_OPTIONS: --max-old-space-size=256
+    networks: [app]
+    ports:
+      - "127.0.0.1:3000:3000"                        # health checks on the instance; the internet only reaches nginx
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/robots.txt').then(r=>process.exit(r.ok?0:1),()=>process.exit(1))"]
+      interval: 20s
+      timeout: 5s
+      retries: 5
+      start_period: 60s
+    mem_limit: ${WEB_MEM_LIMIT:-384m}
+    logging: *logging
+
+  nginx:
+    image: ${EDGE_IMAGE:?EDGE_IMAGE}
+    restart: unless-stopped
+    depends_on: [web]
+    environment:
+      DOMAIN: ${DOMAIN:?DOMAIN}
+      WWW_REDIRECT: ${WWW_REDIRECT:-true}            # serve www.<domain> as a redirect to <domain>
+      HSTS_MAX_AGE: ${HSTS_MAX_AGE:-86400}           # raise to 31536000 after a stable week (DNS_AND_HTTPS_SETUP.md)
+    networks: [app]
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - /srv/unavora/letsencrypt:/etc/letsencrypt:ro
+      - /srv/unavora/acme:/var/www/acme:ro
+      - /srv/unavora/data/public-media:/srv/media:ro
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -O /dev/null http://127.0.0.1/__edge_health || exit 1"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+    mem_limit: 64m
+    logging: *logging
+
+  certbot:
+    image: ${CERTBOT_IMAGE:-certbot/certbot:v3.0.1}
+    restart: unless-stopped
+    depends_on: [nginx]
+    environment:
+      DOMAIN: ${DOMAIN:?DOMAIN}
+      WWW_REDIRECT: ${WWW_REDIRECT:-true}
+      ACME_EMAIL: ${ACME_EMAIL:?ACME_EMAIL}
+      ACME_ENABLED: ${ACME_ENABLED:-true}            # false until DNS points here (avoids Let's Encrypt rate limits)
+    networks: [app]
+    volumes:
+      - /srv/unavora/letsencrypt:/etc/letsencrypt
+      - /srv/unavora/acme:/var/www/acme
+    # Obtain the certificate once DNS points here, then try renewal twice a day (certbot renews only within 30 days of
+    # expiry). nginx picks new files up by itself (40-unavora-tls.sh).
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - |
+        trap exit TERM
+        names="-d $$DOMAIN"; [ "$$WWW_REDIRECT" = "true" ] && names="$$names -d www.$$DOMAIN"
+        while :; do
+          if [ "$$ACME_ENABLED" != "true" ]; then
+            echo "certbot: ACME_ENABLED=false; not requesting a certificate"; sleep 3600 & wait $$!; continue
+          fi
+          if certbot certonly --webroot -w /var/www/acme $$names --cert-name "$$DOMAIN" --email "$$ACME_EMAIL" \
+               --agree-tos --no-eff-email --non-interactive --keep-until-expiring; then
+            sleep 12h & wait $$!
+          else
+            echo "certbot: failed (does DNS for $$DOMAIN point at this instance?); retrying in 30 minutes"
+            sleep 1800 & wait $$!
+          fi
+        done
+    mem_limit: 64m
+    logging: *logging

@@ -50,6 +50,14 @@ export type CustomerActivity = {
   visits: { reference: string; scheduledAt: string | null; status: string; propertyTitle: string | null }[];
 };
 export type Favourite = { propertyId: string; title: string; slug: string; city: string; locality: string; savedAt: string };
+/** A service message sent to the signed-in customer (addresses masked by the API; no message bodies). */
+export type CustomerMessage = {
+  id: string; template: string; channel: "email" | "whatsapp"; to: string; status: string;
+  createdAt: string; acceptedAt: string | null; deliveredAt: string | null; readAt: string | null;
+};
+export type ContactPreferences = {
+  serviceContact: boolean; marketing: boolean; history: { purpose: string; granted: boolean; recordedAt: string }[];
+};
 
 export const customerApi = {
   activity: (session: string, lang: string) => call<CustomerActivity>("GET", `/internal/v1/customer/activity?lang=${lang === "hi" ? "hi" : "en"}`, { session }),
@@ -67,6 +75,9 @@ export const customerApi = {
       "POST", "/internal/v1/customer/whatsapp/otp", { session, body: { phone, language } }),
   verifyOtp: (session: string, phone: string, code: string) =>
     call<CustomerProfile>("POST", "/internal/v1/customer/whatsapp/verify", { session, body: { phone, code } }),
+  notifications: (session: string) => call<CustomerMessage[]>("GET", "/internal/v1/customer/notifications", { session }),
+  preferences: (session: string) => call<ContactPreferences>("GET", "/internal/v1/customer/preferences", { session }),
+  withdrawMarketing: (session: string) => call<ContactPreferences>("POST", "/internal/v1/customer/preferences/marketing/withdraw", { session }),
   createRequest: (session: string, idempotencyKey: string, body: {
     type: "enquiry" | "callback" | "site_visit"; propertyId?: string; message?: string; preferredDate?: string;
     enquiryConsent: boolean; marketingConsent: boolean;

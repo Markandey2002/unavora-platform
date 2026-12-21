@@ -1,5 +1,8 @@
 # LOCAL ONLY. Credentials here match compose.yaml and are not valid anywhere else.
 spring:
+  mail:                                                       # Mailpit from compose.yaml (SMTP sink, no auth, no TLS)
+    host: ${MAIL_HOST:127.0.0.1}        # not "localhost": Windows tries IPv6 ::1 first, ~2 s wasted per e-mail
+    port: ${MAIL_PORT:1025}
   datasource:
     url: ${DB_URL:jdbc:postgresql://localhost:15432/unavora}
     username: ${DB_USER:unavora_local}
@@ -30,3 +33,24 @@ unavora:
   otp:
     whatsapp.mode: ${WHATSAPP_OTP_MODE:mock}                  # MOCK: no WhatsApp message is sent
     secret: ${OTP_HMAC_SECRET:local-dev-otp-hmac-secret-not-a-secret}
+  notifications:                                              # LOCAL: nothing leaves this machine
+    enabled: ${NOTIFICATIONS_ENABLED:true}
+    email:
+      provider: ${EMAIL_PROVIDER:smtp}                        # Mailpit: http://localhost:8025
+      internal-recipients: ${EMAIL_INTERNAL_RECIPIENTS:sales-alerts@example.test}
+    whatsapp:
+      provider: ${WHATSAPP_PROVIDER:mock}                     # in-memory; GET /internal/v1/dev/mock-whatsapp/messages
+      internal-alert-recipients: ${WHATSAPP_INTERNAL_ALERT_RECIPIENTS:+919000000001}   # synthetic number
+      verify-token: ${WHATSAPP_VERIFY_TOKEN:local-verify-token-not-a-secret}
+      app-secret: ${WHATSAPP_APP_SECRET:local-app-secret-not-a-secret}
+# LOCAL ONLY: Swagger UI at http://localhost:8080/swagger-ui.html (groups: public, staff, customer, BFF staff).
+springdoc:
+  api-docs.enabled: true
+  swagger-ui:
+    enabled: true
+    path: /swagger-ui.html
+    operations-sorter: alpha
+    tags-sorter: alpha
+    display-request-duration: true
+    persist-authorization: true      # keeps the pasted token across page reloads (in this browser only)
+    try-it-out-enabled: true

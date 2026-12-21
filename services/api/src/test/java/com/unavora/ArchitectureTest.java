@@ -36,6 +36,11 @@ class ArchitectureTest {
                     .should().dependOnClassesThat().resideInAPackage("com.unavora.properties.internal..");
 
     @ArchTest
+    static final ArchRule notificationsInternalIsPrivateToNotifications =
+            noClasses().that().resideOutsideOfPackage("com.unavora.notifications..")
+                    .should().dependOnClassesThat().resideInAPackage("com.unavora.notifications.internal..");
+
+    @ArchTest
     static final ArchRule contentInternalIsPrivateToContent =
             noClasses().that().resideOutsideOfPackage("com.unavora.content..")
                     .should().dependOnClassesThat().resideInAPackage("com.unavora.content.internal..");

@@ -1,0 +1,8 @@
+{
+  "BudgetName": "unavora-monthly",
+  "BudgetLimit": { "Amount": "35", "Unit": "USD" },
+  "TimeUnit": "MONTHLY",
+  "BudgetType": "COST",
+  "CostTypes": { "IncludeTax": true, "IncludeSupport": true, "IncludeCredit": false, "IncludeRefund": false,
+                 "IncludeOtherSubscription": true, "IncludeRecurring": true, "IncludeUpfront": true, "UseBlended": false }
+}

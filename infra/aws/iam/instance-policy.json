@@ -1,0 +1,46 @@
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Sid": "EcrLoginToken",
+      "Effect": "Allow",
+      "Action": "ecr:GetAuthorizationToken",
+      "Resource": "*"
+    },
+    {
+      "Sid": "PullUnavoraImagesOnly",
+      "Effect": "Allow",
+      "Action": ["ecr:BatchGetImage", "ecr:GetDownloadUrlForLayer"],
+      "Resource": [
+        "arn:aws:ecr:REGION:ACCOUNT_ID:repository/unavora-api",
+        "arn:aws:ecr:REGION:ACCOUNT_ID:repository/unavora-web",
+        "arn:aws:ecr:REGION:ACCOUNT_ID:repository/unavora-edge"
+      ]
+    },
+    {
+      "Sid": "ReadProductionSettingsByPathOnly",
+      "Effect": "Allow",
+      "Action": "ssm:GetParametersByPath",
+      "Resource": "arn:aws:ssm:REGION:ACCOUNT_ID:parameter/unavora/production/*"
+    },
+    {
+      "Sid": "UploadAndReadDatabaseBackups",
+      "Effect": "Allow",
+      "Action": ["s3:PutObject", "s3:GetObject"],
+      "Resource": "arn:aws:s3:::BACKUP_BUCKET/postgres/*"
+    },
+    {
+      "Sid": "UploadMediaCopies",
+      "Effect": "Allow",
+      "Action": "s3:PutObject",
+      "Resource": "arn:aws:s3:::BACKUP_BUCKET/media/*"
+    },
+    {
+      "Sid": "ListMediaPrefixForSync",
+      "Effect": "Allow",
+      "Action": "s3:ListBucket",
+      "Resource": "arn:aws:s3:::BACKUP_BUCKET",
+      "Condition": { "StringLike": { "s3:prefix": ["media/", "media/*"] } }
+    }
+  ]
+}

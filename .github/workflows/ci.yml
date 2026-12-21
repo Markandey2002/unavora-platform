@@ -1,7 +1,7 @@
-# UNAVORA ANANT INFRA - continuous integration (build + test only).
-# Every job's commands were executed locally on 2026-11-07 on Windows (see docs/TEST_RESULTS.md). A Linux rehearsal
-# could not complete on the dev PC (memory); the first GitHub run is the first Linux run.
-# No deploy job exists on purpose. Staging/production deployment requires separate approval (ARCHITECTURE §14).
+# UNAVORA ANANT REAL ESTATE - continuous integration (build + test + checks only; never deploys).
+# Runs on every pull request and on pushes to main. Deployment is a separate workflow (deploy-production.yml) that
+# starts only after this workflow succeeds on main, and then still waits for a manual production approval.
+# No AWS credentials are available to this workflow.
 name: ci
 on:
   pull_request:
@@ -71,3 +71,87 @@ jobs:
         working-directory: apps/web
       - run: npm run lint && npm test && npm run build
         working-directory: apps/web
+
+  migrations:
+    name: Flyway migrations (naming, order, immutability)
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+        with: { fetch-depth: 0 }
+      - name: Check migrations against the base branch
+        env:
+          BASE_REF: ${{ github.event_name == 'pull_request' && format('origin/{0}', github.base_ref) || 'HEAD~1' }}
+        run: bash infra/ci/check-migrations.sh "$BASE_REF"
+
+  deploy-config:
+    name: Deployment files (shellcheck, compose, nginx, workflows)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - name: shellcheck
+        run: shellcheck -S warning infra/ec2/bootstrap.sh infra/ec2/bundle/*.sh infra/ec2/bundle/postgres-init/*.sh infra/ec2/nginx/*.sh infra/ci/*.sh infra/aws/*.sh
+      - name: Compose file renders with production-shaped settings
+        run: bash infra/ci/check-deploy-config.sh compose
+      - name: nginx configuration passes `nginx -t` (HTTP-only and HTTPS variants)
+        run: bash infra/ci/check-deploy-config.sh nginx
+      - name: IAM / S3 / ECR / budget documents are valid JSON
+        run: for f in infra/aws/*.json infra/aws/*/*.json; do jq empty "$f" || { echo "::error file=$f::invalid JSON"; exit 1; }; done
+      - name: actionlint (workflow syntax)
+        run: docker run --rm -v "$PWD:/repo" -w /repo rhysd/actionlint:1.7.7 -color
+
+  images:
+    name: Docker images (build + vulnerability scan, not pushed)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    needs: [api, web]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: docker/setup-buildx-action@v3
+      - name: Build API image
+        uses: docker/build-push-action@v6
+        with:
+          context: services/api
+          load: true
+          tags: unavora-api:ci
+          cache-from: type=gha,scope=ci-api
+          cache-to: type=gha,scope=ci-api,mode=max
+      - name: Build web image
+        uses: docker/build-push-action@v6
+        with:
+          context: apps/web
+          load: true
+          tags: unavora-web:ci
+          build-args: |
+            NEXT_PUBLIC_SITE_URL=https://uainfrarealestate.com
+            MEDIA_PUBLIC_URL=https://uainfrarealestate.com/media/
+          cache-from: type=gha,scope=ci-web
+          cache-to: type=gha,scope=ci-web,mode=max
+      - name: Build edge image (nginx + deployment bundle)
+        uses: docker/build-push-action@v6
+        with:
+          context: infra/ec2
+          file: infra/ec2/edge.Dockerfile
+          load: true
+          tags: unavora-edge:ci
+      - name: Images run as non-root
+        run: |
+          for i in unavora-api:ci unavora-web:ci; do
+            u="$(docker image inspect --format '{{.Config.User}}' "$i")"
+            if [ -z "$u" ] || [ "$u" = root ] || [ "$u" = 0 ]; then echo "::error::$i runs as root"; exit 1; fi
+            echo "$i runs as $u"
+          done
+      - name: Vulnerability scan (fails on fixable CRITICAL)
+        run: |
+          for i in unavora-api:ci unavora-web:ci unavora-edge:ci; do
+            docker run --rm -v /var/run/docker.sock:/var/run/docker.sock aquasec/trivy:0.58.1 image \
+              --quiet --scanners vuln --ignore-unfixed --severity HIGH,CRITICAL --exit-code 0 "$i"
+            docker run --rm -v /var/run/docker.sock:/var/run/docker.sock aquasec/trivy:0.58.1 image \
+              --quiet --scanners vuln --ignore-unfixed --severity CRITICAL --exit-code 1 "$i"
+          done
+      - name: Dockerfile misconfiguration scan
+        run: |   # report only (trivy config takes one target); the image vulnerability scan above is the blocking gate
+          for d in services/api apps/web infra/ec2; do
+            docker run --rm -v "$PWD:/repo" aquasec/trivy:0.58.1 config --quiet --severity HIGH,CRITICAL --exit-code 0 "/repo/$d"
+          done

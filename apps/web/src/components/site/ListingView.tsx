@@ -47,7 +47,7 @@ export async function ListingView({ lang, sp, lockCategory, title, sub, base }: 
             </ol>
           </nav>
           <div className="mt-5"><Eyebrow>{s.nav.properties}</Eyebrow></div>
-          <h1 className="font-display mt-3 text-4xl font-semibold leading-tight sm:text-5xl">{title}</h1>
+          <h1 className="font-display mt-3 text-4xl font-semibold leading-tight sm:text-5xl lg:text-[clamp(3.75rem,1.6rem+2.7vw,4.5rem)]">{title}</h1>
           <p className="mt-3 max-w-2xl text-muted">{sub}</p>
           <div className="mt-8">
             <ListingFilters lang={lang} s={s} cities={cities} f={f} action={action} lockCategory={lockCategory} activeCount={chips.length} />
@@ -91,7 +91,7 @@ export async function ListingView({ lang, sp, lockCategory, title, sub, base }: 
             </div>
           </div>
         ) : (
-          <ul className="mt-6 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+          <ul className="mt-6 grid gap-6 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4">
             {page.items.map((p) => <PropertyCard key={p.id} p={p} lang={lang} t={t} s={s} headingLevel="h3" />)}
           </ul>
         )}

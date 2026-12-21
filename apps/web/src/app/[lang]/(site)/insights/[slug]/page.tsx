@@ -10,6 +10,7 @@ import { isLang } from "@/i18n/dictionaries";
 import { getExtraDictionary } from "@/i18n/extra";
 import { getSiteDictionary } from "@/i18n/site";
 import { findSlugs, getArticle } from "@/lib/api";
+import { BRAND } from "@/lib/brand";
 import { jsonLd, pageMeta, siteUrl } from "@/lib/seo";
 
 type Props = { params: Promise<{ lang: string; slug: string }> };
@@ -48,7 +49,7 @@ export default async function InsightPage({ params }: Props) {
     ? { "@context": "https://schema.org", "@type": "VideoObject", name: a.title, description: a.excerpt ?? a.title, uploadDate: a.publishedAt,
         embedUrl: `https://www.youtube-nocookie.com/embed/${a.youtubeId}`, inLanguage: lang }
     : { "@context": "https://schema.org", "@type": "Article", headline: a.title, author: { "@type": "Person", name: a.authorName },
-        datePublished: a.publishedAt, inLanguage: lang, mainEntityOfPage: url, publisher: { "@type": "Organization", name: "UNAVORA ANANT INFRA" } };
+        datePublished: a.publishedAt, inLanguage: lang, mainEntityOfPage: url, publisher: { "@type": "Organization", name: BRAND.name.en } };
   const share = [
     ["WhatsApp", `https://wa.me/?text=${encodeURIComponent(`${a.title} ${url}`)}`],
     ["LinkedIn", `https://www.linkedin.com/sharing/share-offsite/?url=${encodeURIComponent(url)}`],
@@ -67,7 +68,7 @@ export default async function InsightPage({ params }: Props) {
           </ol>
         </nav>
         <div className="mt-6"><Eyebrow>{x.insights.categories[a.category] ?? a.category}</Eyebrow></div>
-        <h1 className="font-display mt-3 text-4xl font-semibold leading-tight sm:text-5xl">{a.title}</h1>
+        <h1 className="font-display mt-3 text-4xl font-semibold leading-tight sm:text-5xl 2xl:text-[3.5rem]">{a.title}</h1>
         <p className="mt-4 text-sm text-muted">{x.insights.by} {a.authorName} · <time dateTime={a.publishedAt}>{fmtDate(a.publishedAt, lang)}</time></p>
         {a.coverImage && a.kind !== "video" && (
           <figure className="relative mt-8 aspect-[16/9] overflow-hidden bg-sand">

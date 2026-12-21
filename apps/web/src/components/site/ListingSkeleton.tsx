@@ -8,7 +8,7 @@ export function ListingSkeleton() {
       <span className="sr-only">Loading…</span>
       <div className="h-3 w-32 bg-gold/40" />
       <div className="mt-5 h-10 w-2/3 max-w-xl bg-navy/10" />
-      <div className="mt-10 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+      <div className="mt-10 grid gap-6 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4">
         {[0, 1, 2].map((i) => (
           <div key={i} className="bg-white">
             <div className="aspect-[4/3] bg-navy/10" />

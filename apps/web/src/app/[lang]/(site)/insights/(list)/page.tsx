@@ -69,7 +69,7 @@ export default async function InsightsPage({ params, searchParams }: Props) {
         {items.length === 0 ? (
           <p className="mt-12 border border-dashed border-navy/20 bg-white px-6 py-14 text-center text-muted">{x.insights.empty}</p>
         ) : (
-          <ul className="mt-10 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+          <ul className="mt-10 grid gap-6 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4">
             {lead && <ArticleCard key={`featured-${lead.id}`} a={lead} lang={lang} x={x} headingLevel="h2" large />}
             {items.filter((a) => a.id !== lead?.id).map((a) => <ArticleCard key={a.id} a={a} lang={lang} x={x} headingLevel="h2" />)}
           </ul>

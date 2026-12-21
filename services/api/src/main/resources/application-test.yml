@@ -17,3 +17,12 @@ unavora:
   otp:
     whatsapp.mode: mock
     secret: test-otp-hmac-secret-0123456789
+  notifications:
+    enabled: false                 # tests drive the worker explicitly (relayOnce / dispatchOnce)
+    email.provider: disabled       # NotificationsIT switches to SMTP against a Mailpit Testcontainer
+    whatsapp:
+      provider: mock
+      app-secret: test-app-secret
+      verify-token: test-verify-token
+      internal-alert-recipients: "+919000000002"
+    ses.sns-topic-arn: arn:aws:sns:ap-south-1:000000000000:unavora-ses-events-test
