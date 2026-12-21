@@ -25,7 +25,11 @@ ENV NODE_ENV=production \
     NEXT_TELEMETRY_DISABLED=1 \
     PORT=3000 \
     HOSTNAME=0.0.0.0
-RUN addgroup -S -g 10002 app && adduser -S -u 10002 -G app app
+RUN addgroup -S -g 10002 app && adduser -S -u 10002 -G app app \
+ # The runtime only needs `node server.js`. The base image's bundled npm/corepack carry their own dependencies
+ # (cross-spawn, tar, …) that the vulnerability scan flags; they are not used at runtime, so they are removed.
+ && rm -rf /usr/local/lib/node_modules/npm /usr/local/lib/node_modules/corepack \
+           /usr/local/bin/npm /usr/local/bin/npx /usr/local/bin/corepack
 COPY --from=build --chown=app:app /app/.next/standalone ./
 COPY --from=build --chown=app:app /app/.next/static ./.next/static
 COPY --from=build --chown=app:app /app/public ./public
