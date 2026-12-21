@@ -27,7 +27,13 @@ test("director replaces showcase content through the CMS without code changes", 
     await up.getByRole("button", { name: "Upload photo" }).click();
     await expect(page.getByRole("status")).toBeVisible();
     const item = page.getByTestId("library-item").filter({ has: page.locator(`input[name=altEn][value="${alt}"]`) });
-    await item.getByRole("button", { name: "Approve for website" }).click();
+    // Approval needs a clean malware scan first (mock scanner locally): reload until the button is enabled (from main, PR #4).
+    const approve = item.getByRole("button", { name: "Approve for website" });
+    await expect(async () => {
+      await page.reload();
+      await expect(approve).toBeEnabled({ timeout: 1_000 });
+    }).toPass({ timeout: 30_000, intervals: [2_000] });
+    await approve.click();
     await expect(page.getByRole("status")).toBeVisible();
   }
 
@@ -49,6 +55,7 @@ test("director replaces showcase content through the CMS without code changes", 
   await page.getByRole("button", { name: "Publish" }).click();
   await expect(page.getByTestId("form-error")).toContainText("approved image");
   const picker = page.getByTestId("showcase-images").locator("label");
+  await expect(picker.filter({ hasText: alts[0] })).toBeVisible({ timeout: 10_000 });   // from main, PR #4
   await picker.filter({ hasText: alts[0] }).click();
   await page.getByLabel("Position (lower comes first)").fill("0");
   await page.getByRole("button", { name: "Save" }).click();
