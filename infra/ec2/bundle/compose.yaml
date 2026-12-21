@@ -168,7 +168,7 @@ services:
         names="-d $$DOMAIN"; [ "$$WWW_REDIRECT" = "true" ] && names="$$names -d www.$$DOMAIN"
         while :; do
           if [ "$$ACME_ENABLED" != "true" ]; then
-            echo "certbot: ACME_ENABLED=false; not requesting a certificate"; sleep 3600 & wait $$!; continue
+            echo "certbot: ACME_ENABLED='$$ACME_ENABLED' (not true); not requesting a certificate"; sleep 3600 & wait $$!; continue
           fi
           if certbot certonly --webroot -w /var/www/acme $$names --cert-name "$$DOMAIN" --email "$$ACME_EMAIL" \
                --agree-tos --no-eff-email --non-interactive --keep-until-expiring; then

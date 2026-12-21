@@ -106,7 +106,8 @@ fi
 if [ "$(env_value "$CONFIG/deploy.env" MALWARE_SCANNER)" = clamd ] && [[ "$(env_value "$CONFIG/deploy.env" COMPOSE_PROFILES)" != *scanner* ]]; then
   fail "MALWARE_SCANNER=clamd needs COMPOSE_PROFILES=scanner (the clamav container)"
 fi
-log "configuration checks passed"
+ACME="$(acme_enabled)" || fail "deploy/ACME_ENABLED in SSM must be true or false"
+log "configuration checks passed (certificate requests: ACME_ENABLED=$ACME)"
 
 # ---- 4. release .env and images --------------------------------------------------------------------------------
 umask 022
@@ -115,11 +116,12 @@ DOMAIN="$(env_value "$CONFIG/deploy.env" DOMAIN)"
   echo "UNAVORA_ENV=$ENVIRONMENT"
   echo "DOMAIN=$DOMAIN"
   echo "ACME_EMAIL=$(env_value "$CONFIG/deploy.env" ACME_EMAIL)"
+  echo "ACME_ENABLED=$ACME"
   echo "API_IMAGE=$API_IMAGE"
   echo "WEB_IMAGE=$WEB_IMAGE"
   echo "EDGE_IMAGE=$EDGE_IMAGE"
-  # optional overrides: WWW_REDIRECT, ACME_ENABLED, HSTS_MAX_AGE, *_MEM_LIMIT, POSTGRES_IMAGE, CLAMAV_IMAGE
-  grep -E '^(WWW_REDIRECT|ACME_ENABLED|HSTS_MAX_AGE|[A-Z]+_MEM_LIMIT|POSTGRES_IMAGE|CLAMAV_IMAGE|CERTBOT_IMAGE|COMPOSE_PROFILES|MALWARE_SCANNER)=' "$CONFIG/deploy.env" || true
+  # optional overrides: WWW_REDIRECT, HSTS_MAX_AGE, *_MEM_LIMIT, POSTGRES_IMAGE, CLAMAV_IMAGE
+  grep -E '^(WWW_REDIRECT|HSTS_MAX_AGE|[A-Z]+_MEM_LIMIT|POSTGRES_IMAGE|CLAMAV_IMAGE|CERTBOT_IMAGE|COMPOSE_PROFILES|MALWARE_SCANNER)=' "$CONFIG/deploy.env" || true
 } > "$RELEASE_DIR/.env"
 
 PREVIOUS=""
@@ -162,6 +164,7 @@ log "starting database"
 compose "$RELEASE_DIR" up -d postgres
 log "starting api, web, nginx, certbot (short interruption while the API restarts)"
 compose "$RELEASE_DIR" up -d --remove-orphans
+recreate_certbot "$RELEASE_DIR"
 
 # ---- 7. verify -------------------------------------------------------------------------------------------------
 migration_ok() {
@@ -194,7 +197,9 @@ migration_ok || log "Flyway history has a FAILED migration — see $faillog and 
 status=rollback-none
 if [ -n "$PREVIOUS" ] && [ -f "$PREVIOUS/compose.yaml" ]; then
   log "rolling back to $(basename "$PREVIOUS") (application images only; database and files untouched)"
+  apply_acme "$PREVIOUS" "$ACME"
   compose "$PREVIOUS" up -d --remove-orphans
+  recreate_certbot "$PREVIOUS"
   if wait_healthy "${HEALTH_TIMEOUT:-600}"; then status=rolled-back; log "rollback healthy"; else status=rollback-unhealthy; log "ROLLBACK ALSO UNHEALTHY — needs attention"; fi
 else
   log "no previous release to roll back to"
