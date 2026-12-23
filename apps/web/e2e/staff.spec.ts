@@ -179,3 +179,15 @@ test("Hindi staff screens render", async ({ page }) => {
   await expect(page.locator("html")).toHaveAttribute("lang", "hi");
   await expect(page.getByRole("heading", { name: "स्टाफ साइन-इन" })).toBeVisible();
 });
+
+test("sign-in redirects stay on this website and never name the server's own address", async ({ request }) => {
+  for (const [path, location] of [
+    ["/_bff/staff/callback", "/en/staff/login?error=login_expired"],
+    ["/_bff/staff/callback?error=access_denied", "/en/staff/login?error=login_cancelled"],
+    ["/_bff/staff/signed-out?state=hi", "/hi/staff/login?signedOut=1"],
+  ]) {
+    const res = await request.get(path, { maxRedirects: 0 });
+    expect(res.status(), path).toBe(303);
+    expect(res.headers().location, path).toBe(location);
+  }
+});

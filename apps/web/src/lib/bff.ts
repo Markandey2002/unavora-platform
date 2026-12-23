@@ -1,6 +1,6 @@
 // Helpers shared by the /_bff route handlers (server only).
 import { createHash, randomBytes } from "node:crypto";
-import type { NextRequest, NextResponse } from "next/server";
+import { NextResponse, type NextRequest } from "next/server";
 import { SESSION_COOKIE_DEV, SESSION_COOKIE_SECURE } from "./customer";
 
 export const OAUTH_COOKIE = "uai_oauth";
@@ -23,6 +23,14 @@ export function isSecure(req: NextRequest): boolean {
 /** Public origin of the site (behind CloudFront/ALB use SITE_URL; locally the request origin). */
 export function siteOrigin(req: NextRequest): string {
   return process.env.SITE_URL ?? process.env.NEXT_PUBLIC_SITE_URL ?? req.nextUrl.origin;
+}
+
+/**
+ * 303 to a page of this website. The Location is relative on purpose: inside the container req.url carries the server's
+ * own bind address (https://0.0.0.0:3000), which must never reach the browser.
+ */
+export function redirectTo(path: `/${"en" | "hi"}/${string}`): NextResponse {
+  return new NextResponse(null, { status: 303, headers: { Location: path } });
 }
 
 /** CSRF defence for mutating BFF routes: the browser-sent Origin must be our own site. */
