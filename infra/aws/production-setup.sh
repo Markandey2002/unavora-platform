@@ -230,6 +230,12 @@ put api/STAFF_OIDC_ISSUER_URI String "$ISSUER"
 put api/STAFF_OIDC_CLIENT_ID String "$CLIENT_ID"
 put api/STAFF_OIDC_REDIRECT_URI String "https://$DOMAIN/_bff/staff/callback"
 put api/STAFF_OIDC_POST_LOGOUT_REDIRECT_URI String "https://$DOMAIN/_bff/staff/signed-out"
+# The CRM may rely on the pool's second factor only while the pool requires it for every sign-in: MFA "ON" and no
+# remembered devices (those can skip the second factor).
+MFA_CONFIG="ON None"
+[ "$POOL_ID" = "<new-pool-id>" ] || MFA_CONFIG="$(aws cognito-idp describe-user-pool --user-pool-id "$POOL_ID" \
+  --query "join(' ', [UserPool.MfaConfiguration, UserPool.DeviceConfiguration && 'devices' || 'None'])" --output text)"
+put api/STAFF_OIDC_MFA_ENFORCED String "$([ "$MFA_CONFIG" = "ON None" ] && echo true || echo false)"
 put api/CUSTOMER_GOOGLE_MODE String disabled
 put api/WHATSAPP_OTP_MODE String disabled
 put api/NOTIFICATIONS_ENABLED String false
