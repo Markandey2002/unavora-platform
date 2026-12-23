@@ -5,23 +5,23 @@
 // which is stored in an HttpOnly cookie. No Google token is kept in the browser.
 import { NextRequest, NextResponse } from "next/server";
 import {
-  OAUTH_COOKIE, clearSessionCookies, clientIp, decodeState, mockCredential, mockSubject, sameOrigin, setSessionCookie, siteOrigin,
+  OAUTH_COOKIE, clearSessionCookies, clientIp, decodeState, mockCredential, mockSubject, redirectTo, sameOrigin, setSessionCookie, siteOrigin,
 } from "@/lib/bff";
 import { customerApi, customerAuthMode } from "@/lib/customer";
 
 export const dynamic = "force-dynamic";
 
-function done(req: NextRequest, lang: string, query = ""): NextResponse {
-  const res = NextResponse.redirect(new URL(`/${lang}/account${query}`, req.url), 303);
+function done(lang: "en" | "hi", query = ""): NextResponse {
+  const res = redirectTo(`/${lang}/account${query}`);
   res.cookies.set(OAUTH_COOKIE, "", { path: "/_bff/auth", maxAge: 0 });
   res.headers.set("Cache-Control", "no-store");
   return res;
 }
 
-async function finish(req: NextRequest, lang: string, credential: string) {
+async function finish(req: NextRequest, lang: "en" | "hi", credential: string) {
   const r = await customerApi.loginWithGoogle(credential, lang, clientIp(req));
-  if (!r.ok) return done(req, lang, `?error=${encodeURIComponent(r.code)}`);
-  const res = done(req, lang, r.data.newAccount ? "?welcome=1" : "");
+  if (!r.ok) return done(lang, `?error=${encodeURIComponent(r.code)}`);
+  const res = done(lang, r.data.newAccount ? "?welcome=1" : "");
   clearSessionCookies(res);
   setSessionCookie(res, req, r.data.sessionToken, r.data.expiresAt);
   return res;
@@ -30,21 +30,21 @@ async function finish(req: NextRequest, lang: string, credential: string) {
 export async function POST(req: NextRequest) {
   const st = decodeState(req.cookies.get(OAUTH_COOKIE)?.value);
   const form = await req.formData();
-  const lang = st?.lang ?? "en";
+  const lang = st?.lang === "hi" ? "hi" : "en";
   if (customerAuthMode() !== "mock") return new NextResponse("Not found", { status: 404 });
-  if (!sameOrigin(req) || !st || form.get("state") !== st.state) return done(req, lang, "?error=state_mismatch");
+  if (!sameOrigin(req) || !st || form.get("state") !== st.state) return done(lang, "?error=state_mismatch");
   const email = String(form.get("email") ?? "").trim().toLowerCase();
   const name = String(form.get("name") ?? "").trim().slice(0, 200);
-  if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email) || email.length > 254) return done(req, lang, "?error=invalid_google_credential");
+  if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email) || email.length > 254) return done(lang, "?error=invalid_google_credential");
   return finish(req, lang, mockCredential(mockSubject(email), email, name));
 }
 
 export async function GET(req: NextRequest) {
   const st = decodeState(req.cookies.get(OAUTH_COOKIE)?.value);
-  const lang = st?.lang ?? "en";
+  const lang = st?.lang === "hi" ? "hi" : "en";
   if (customerAuthMode() !== "google") return new NextResponse("Not found", { status: 404 });
   const code = req.nextUrl.searchParams.get("code");
-  if (!st || !code || req.nextUrl.searchParams.get("state") !== st.state) return done(req, lang, "?error=state_mismatch");
+  if (!st || !code || req.nextUrl.searchParams.get("state") !== st.state) return done(lang, "?error=state_mismatch");
 
   const tokenRes = await fetch("https://oauth2.googleapis.com/token", {
     method: "POST", cache: "no-store",
@@ -55,14 +55,14 @@ export async function GET(req: NextRequest) {
       redirect_uri: `${siteOrigin(req)}/_bff/auth/google/callback`,
     }),
   }).catch(() => null);
-  if (!tokenRes?.ok) return done(req, lang, "?error=google_exchange_failed");
+  if (!tokenRes?.ok) return done(lang, "?error=google_exchange_failed");
   const idToken: string | undefined = (await tokenRes.json()).id_token;
   // Nonce binds the token to this browser's login attempt; the API verifies signature, issuer, audience and expiry.
   try {
     const payload = JSON.parse(Buffer.from((idToken ?? "").split(".")[1] ?? "", "base64url").toString("utf8"));
-    if (payload.nonce !== st.nonce) return done(req, lang, "?error=state_mismatch");
+    if (payload.nonce !== st.nonce) return done(lang, "?error=state_mismatch");
   } catch {
-    return done(req, lang, "?error=invalid_google_credential");
+    return done(lang, "?error=invalid_google_credential");
   }
   return finish(req, lang, idToken!);
 }
