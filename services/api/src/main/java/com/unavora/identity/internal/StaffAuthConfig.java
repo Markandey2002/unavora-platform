@@ -14,10 +14,11 @@ class StaffAuthConfig {
                                                 @Value("${unavora.staff-auth.client-id:}") String clientId,
                                                 @Value("${unavora.staff-auth.client-secret:}") String clientSecret,
                                                 @Value("${unavora.staff-auth.redirect-uri:}") String redirectUri,
-                                                @Value("${unavora.staff-auth.post-logout-redirect-uri:}") String postLogoutRedirectUri) {
+                                                @Value("${unavora.staff-auth.post-logout-redirect-uri:}") String postLogoutRedirectUri,
+                                                @Value("${unavora.staff-auth.mfa-enforced-by-provider:false}") boolean mfaEnforcedByProvider) {
         return switch (mode) {
             case "mock" -> new MockStaffIdentityProvider();
-            case "oidc" -> new OidcStaffIdentityProvider(issuer, clientId, clientSecret, redirectUri, postLogoutRedirectUri);
+            case "oidc" -> new OidcStaffIdentityProvider(issuer, clientId, clientSecret, redirectUri, postLogoutRedirectUri, mfaEnforcedByProvider);
             default -> throw new IllegalStateException("Unknown unavora.staff-auth.mode: " + mode);
         };
     }

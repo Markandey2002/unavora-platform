@@ -9,6 +9,7 @@ import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.Map;
 import java.util.Set;
+import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
@@ -29,22 +30,31 @@ import org.springframework.web.client.RestClientException;
  * while the provider is down.
  */
 class OidcStaffIdentityProvider implements StaffIdentityProvider {
+    private static final Pattern COGNITO_ISSUER =
+            Pattern.compile("https://cognito-idp\\.[a-z0-9-]+\\.amazonaws\\.com/[A-Za-z0-9_-]+/?");
+
     private final String issuer;
     private final String clientId;
     private final String clientSecret;
     private final String redirectUri;
     private final String postLogoutRedirectUri;
+    private final boolean mfaEnforcedByProvider;
     private final RestClient http = RestClient.create();
     private volatile Discovery discovery;
 
     private record Discovery(String authorizationEndpoint, String tokenEndpoint, String endSessionEndpoint, NimbusJwtDecoder decoder) {}
 
-    OidcStaffIdentityProvider(String issuer, String clientId, String clientSecret, String redirectUri, String postLogoutRedirectUri) {
+    OidcStaffIdentityProvider(String issuer, String clientId, String clientSecret, String redirectUri, String postLogoutRedirectUri,
+                              boolean mfaEnforcedByProvider) {
         for (var e : Map.of("issuer-uri", issuer, "client-id", clientId, "client-secret", clientSecret, "redirect-uri", redirectUri).entrySet()) {
             if (e.getValue() == null || e.getValue().isBlank()) {
                 throw new IllegalStateException("unavora.staff-auth." + e.getKey() + " is required when mode=oidc");
             }
         }
+        if (mfaEnforcedByProvider && !COGNITO_ISSUER.matcher(issuer).matches()) {
+            throw new IllegalStateException("unavora.staff-auth.mfa-enforced-by-provider is allowed only for an Amazon Cognito user pool");
+        }
+        this.mfaEnforcedByProvider = mfaEnforcedByProvider;
         this.issuer = issuer.endsWith("/") ? issuer.substring(0, issuer.length() - 1) : issuer;
         this.clientId = clientId;
         this.clientSecret = clientSecret;
@@ -98,14 +108,23 @@ class OidcStaffIdentityProvider implements StaffIdentityProvider {
             if (!expectedNonce.equals(jwt.getClaimAsString("nonce"))) {
                 throw new ApiException(HttpStatus.UNAUTHORIZED, "login_failed", "Sign-in could not be completed. Please try again.");
             }
-            Object amr = jwt.getClaims().get("amr");
-            Set<String> methods = new LinkedHashSet<>();
-            if (amr instanceof Collection<?> c) c.forEach(x -> methods.add(String.valueOf(x)));
-            return new VerifiedIdentity(jwt.getSubject(), methods, s);
+            return new VerifiedIdentity(jwt.getSubject(), authMethods(jwt.getClaims(), mfaEnforcedByProvider), s);
         } catch (JwtException e) {
             throw new ApiException(HttpStatus.UNAUTHORIZED, "login_failed", "Sign-in could not be completed. Please try again.");
         }
         // Access and refresh tokens are deliberately discarded: the CRM session lives in user_sessions.
+    }
+
+    /**
+     * Sign-in methods from the verified ID token. A Cognito user pool with MFA "required" (and no remembered devices)
+     * never completes a sign-in without the second factor but does not list it in the token, so the setting mfa-enforced-by-provider adds it.
+     * Accounts from an external provider ("identities" claim) are not covered by the pool's MFA and never get it.
+     */
+    static Set<String> authMethods(Map<String, Object> claims, boolean mfaEnforcedByProvider) {
+        Set<String> methods = new LinkedHashSet<>();
+        if (claims.get("amr") instanceof Collection<?> c) c.forEach(x -> methods.add(String.valueOf(x)));
+        if (mfaEnforcedByProvider && !claims.containsKey("identities")) methods.add("mfa");
+        return methods;
     }
 
     @SuppressWarnings("unchecked")

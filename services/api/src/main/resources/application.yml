@@ -55,6 +55,8 @@ unavora:
     client-secret: ${STAFF_OIDC_CLIENT_SECRET:}
     redirect-uri: ${STAFF_OIDC_REDIRECT_URI:}
     post-logout-redirect-uri: ${STAFF_OIDC_POST_LOGOUT_REDIRECT_URI:}   # sign-out also ends the IdP session
+    # true ONLY for a Cognito user pool with MFA "required" and no remembered devices (its tokens do not name the second factor)
+    mfa-enforced-by-provider: ${STAFF_OIDC_MFA_ENFORCED:false}
   staff-session:
     idle: PT30M            # sliding
     absolute: PT12H        # hard limit
