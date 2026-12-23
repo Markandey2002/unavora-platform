@@ -225,7 +225,7 @@ test("director cleans up: listing unpublished, project archived (no test content
 });
 
 test("F. customer account: sign in, saved property, enquiries and visits, sign out", async ({ page }) => {
-  await page.goto("/en/account");
+  await page.goto("/en/account/login");
   await page.getByRole("link", { name: "Continue with Google" }).click();
   await page.getByLabel("Name").fill("E2E Account");
   await page.getByLabel("Gmail address").fill(`e2e.account.${Date.now()}@example.test`);
@@ -239,6 +239,7 @@ test("F. customer account: sign in, saved property, enquiries and visits, sign o
   await expect(page.getByRole("heading", { name: "My enquiries" })).toBeVisible();
   await expect(page.getByRole("heading", { name: "My site visits" })).toBeVisible();
   await page.getByRole("button", { name: "Sign out" }).click();
+  await page.getByRole("link", { name: "Customer Login / Create Account" }).click();
   await expect(page.getByRole("link", { name: "Continue with Google" })).toBeVisible();
 });
 

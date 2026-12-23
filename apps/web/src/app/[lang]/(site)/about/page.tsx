@@ -10,7 +10,7 @@ import { getSiteDictionary } from "@/i18n/site";
 import { getLocations } from "@/lib/api";
 import { brand, photos } from "@/lib/assets";
 import { seoMeta } from "@/lib/seo";
-import { BRAND, logoAlt } from "@/lib/brand";
+import { logoAlt, logoSources } from "@/lib/brand";
 import { cityLabel, groupByCity } from "@/lib/site";
 
 type Props = { params: Promise<{ lang: string }> };
@@ -37,7 +37,11 @@ export default async function AboutPage({ params }: Props) {
         <div>
           <p className="font-display text-2xl leading-snug text-navy sm:text-3xl">{s.about.p2}</p>
           <div className="mt-10 inline-flex bg-white p-6 shadow-[var(--shadow-card)]">
-            <Image src={BRAND.logo.primary.src} width={BRAND.logo.primary.width} height={BRAND.logo.primary.height} sizes="(min-width: 640px) 320px, 256px" alt={alt} className="h-auto w-64 sm:w-80" />
+            <picture>
+              <source media="(min-width: 640px)" srcSet={logoSources("logo", 90).srcSet} width={312} height={90} />
+              {/* eslint-disable-next-line @next/next/no-img-element -- exact-size lossless files, see components/site/Logo.tsx */}
+              <img {...logoSources("logo", 75)} alt={alt} loading="lazy" className="h-[75px] w-[260px] max-w-none sm:h-[90px] sm:w-[312px]" />
+            </picture>
           </div>
         </div>
         <div className="relative min-h-[320px] overflow-hidden bg-navy">

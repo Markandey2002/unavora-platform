@@ -10,7 +10,7 @@ test("customer signs up with Google (mock), verifies WhatsApp and requests a sit
   const email = `e2e.${tag}@example.test`;
   const phone = `98${String(Date.now()).slice(-7)}${info.project.name === "mobile" ? 1 : 2}`; // unique per parallel project
 
-  await page.goto("/en/account");
+  await page.goto("/en/account/login");
   await page.getByRole("link", { name: "Continue with Google" }).click();
   await expect(page.getByText("mock Google sign-in")).toBeVisible();
   await page.getByLabel("Name").fill("E2E Synthetic Buyer");
@@ -48,6 +48,7 @@ test("customer signs up with Google (mock), verifies WhatsApp and requests a sit
   // Sign out, sign in again with the same Google account -> same profile, no duplicate
   await page.goto("/en/account");
   await page.getByRole("button", { name: "Sign out" }).click();
+  await page.getByRole("link", { name: "Customer Login / Create Account" }).click();
   await expect(page.getByRole("link", { name: "Continue with Google" })).toBeVisible();
   await page.getByRole("link", { name: "Continue with Google" }).click();
   await page.getByLabel("Gmail address").fill(email);
@@ -58,7 +59,7 @@ test("customer signs up with Google (mock), verifies WhatsApp and requests a sit
 });
 
 test("session cookie is HttpOnly and BFF routes are not language-redirected", async ({ page, context }) => {
-  await page.goto("/en/account");
+  await page.goto("/en/account/login");
   await page.getByRole("link", { name: "Continue with Google" }).click();
   await page.getByLabel("Gmail address").fill(`cookie.${Date.now()}@example.test`);
   await page.getByRole("button", { name: "Continue as this test user" }).click();

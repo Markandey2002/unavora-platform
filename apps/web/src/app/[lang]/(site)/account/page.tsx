@@ -1,11 +1,12 @@
 import type { Metadata } from "next";
 import { cookies } from "next/headers";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
+import { AccountChoice } from "@/components/AccountChoice";
 import { ContactPreferences } from "@/components/ContactPreferences";
 import { CustomerRequestForm } from "@/components/CustomerRequestForm";
 import { WhatsAppVerify } from "@/components/WhatsAppVerify";
 import { getDictionary, isLang } from "@/i18n/dictionaries";
-import { currentCustomer, customerApi, customerAuthMode, sessionFrom } from "@/lib/customer";
+import { currentCustomer, customerApi, sessionFrom } from "@/lib/customer";
 import { getExtraDictionary } from "@/i18n/extra";
 import Link from "next/link";
 
@@ -23,26 +24,12 @@ export default async function AccountPage({
   if (!isLang(lang)) notFound();
   const sp = await searchParams;
   const t = getDictionary(lang);
-  const mode = customerAuthMode();
   const me = await currentCustomer(await cookies());
 
   if (!me) {
-    return (
-      <section className="mx-auto max-w-md bg-white p-6 shadow-[var(--shadow-card)]">
-        <h1 className="font-display text-3xl font-semibold">{t.signInTitle}</h1>
-        <p className="mt-2 text-muted">{t.signInSub}</p>
-        {sp.error && <p role="alert" className="mt-4 text-sm font-medium text-red-700">{sp.error === "unavailable" ? t.authUnavailable : t.authError}</p>}
-        {mode === "disabled" ? (
-          <p className="mt-6">{t.authUnavailable}</p>
-        ) : (
-          <a href={`/_bff/auth/google/start?lang=${lang}`}
-            className="mt-6 flex min-h-12 items-center justify-center gap-3 rounded-lg border border-slate/40 bg-white px-6 font-semibold hover:bg-ivory">
-            <span aria-hidden className="text-lg font-bold">G</span>{t.continueGoogle}
-          </a>
-        )}
-        {mode === "mock" && <p className="mt-4 text-xs text-muted">{t.mockNotice}</p>}
-      </section>
-    );
+    // The Google callback returns here with ?error=…; the message belongs on the customer login page.
+    if (sp.error) redirect(`/${lang}/account/login?error=${encodeURIComponent(sp.error)}`);
+    return <AccountChoice lang={lang} />;
   }
 
   const x = getExtraDictionary(lang);

@@ -111,7 +111,7 @@ export default async function PropertyPage({ params }: Props) {
           {p.sample && <p className="mt-3"><SampleBadge label={x.sample.badge} note={x.sample.note} /> <span className="text-sm text-red-800">{x.sample.note}</span></p>}
           <div className="mt-4">
             {me ? <FavouriteButton propertyId={p.id} initial={saved} labels={x.favourite} />
-              : customerAuthMode() !== "disabled" && <Link href={`/${lang}/account`} className="inline-flex min-h-11 items-center text-sm underline underline-offset-4">{x.favourite.signIn}</Link>}
+              : customerAuthMode() !== "disabled" && <Link href={`/${lang}/account/login`} className="inline-flex min-h-11 items-center text-sm underline underline-offset-4">{x.favourite.signIn}</Link>}
           </div>
           <div className="mt-5 flex flex-wrap items-end gap-x-6 gap-y-2 border-y border-navy/10 py-5">
             <div>
@@ -179,7 +179,7 @@ export default async function PropertyPage({ params }: Props) {
               <>
                 <EnquiryForm propertyId={p.id} lang={lang} t={t} f={s.form} id="property-enquiry" />
                 {customerAuthMode() !== "disabled" && (
-                  <Link href={`/${lang}/account`} className="mt-3 block min-h-11 content-center text-center text-sm underline underline-offset-4">
+                  <Link href={me ? `/${lang}/account` : `/${lang}/account/login`} className="mt-3 block min-h-11 content-center text-center text-sm underline underline-offset-4">
                     {me ? t.verifyFirst : t.signInForFaster}
                   </Link>
                 )}

@@ -26,6 +26,14 @@ export const BRAND = {
     /** UA monogram (phone header with the text lockup, icons). Keeps the thin divider rather than cut the "A". */
     mark: { src: "/brand/unavora-anant-real-estate-mark.png", width: 406, height: 228 },
   },
+  /**
+   * Lossless display files, one per exact pixel height (public/brand/web/<name>-<height>.webp). ratio = width / height.
+   * Shown at a listed height they need no resampling, which is what keeps the small lettering crisp.
+   */
+  web: {
+    logo: { path: "/brand/web/logo", ratio: 52 / 15, heights: [45, 60, 75, 90, 120, 135, 150, 180, 225, 270] },
+    mark: { path: "/brand/web/mark", ratio: 9 / 5, heights: [40, 60, 80, 120] },
+  },
   icons: { pwa192: "/brand/icon-192.png", pwa512: "/brand/icon-512.png" },
   /** Text lockup next to the monogram in the phone header (the brand name, split as in the logo). */
   lockup: { line1: "UNAVORA ANANT", line2: "REAL ESTATE" },
@@ -35,4 +43,17 @@ export const BRAND = {
 
 export type BrandLang = "en" | "hi";
 export const brandName = (lang: string): string => BRAND.name[lang === "hi" ? "hi" : "en"];
+
+/** src/srcSet for a logo shown `height` CSS px high, using only exported files at 1x, 1.5x, 2x and 3x. */
+export function logoSources(kind: keyof typeof BRAND.web, height: number) {
+  const { path, ratio, heights } = BRAND.web[kind];
+  const available: readonly number[] = heights;
+  if (!available.includes(height)) throw new Error(`No ${kind} file for ${height}px: add it to make_brand_assets.py`);
+  return {
+    src: `${path}-${height}.webp`,
+    srcSet: [1, 1.5, 2, 3].filter((d) => available.includes(height * d)).map((d) => `${path}-${height * d}.webp ${d}x`).join(", "),
+    width: Math.round(height * ratio), height,
+  };
+}
+
 export const logoAlt = (lang: string): string => `${brandName(lang)} — ${BRAND.tagline}`;
