@@ -1,6 +1,6 @@
 import type { NextConfig } from "next";
 
-// Conservative security headers. CSP is tightened further before staging (nonce-based); see docs/SECURITY_ARCHITECTURE.md.
+// Conservative security headers.
 const securityHeaders = [
   { key: "X-Content-Type-Options", value: "nosniff" },
   { key: "X-Frame-Options", value: "DENY" },

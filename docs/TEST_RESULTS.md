@@ -263,7 +263,6 @@ PostgreSQL 17 and Keycloak.
 | Lab Core Web Vitals (`scripts/perf-check.mjs`, 9 pages) | **PASS, all "good"** | mobile (390 px, 4× CPU slowdown, ~9 Mbps / 150 ms): LCP 676–1652 ms (home slowest), CLS 0.000, INP~ ≤ 64 ms. Desktop: LCP 144–444 ms, CLS 0.000, INP~ ≤ 32 ms. Lab only: real-user data needs production traffic. INP is approximated from one click + key press |
 | OpenAPI 0.6.0 | PASS | parsed with SnakeYAML: 63 paths, 15 schemas, all references resolve (`redocly lint` NOT RUN) |
 | axe-core / Lighthouse | NOT RUN | no new dependency added |
-| Malware scanning of owner uploads | NOT IMPLEMENTED | files stored privately and marked `not_scanned` (see SECURITY_ARCHITECTURE) |
 
 ## 15. Final website completion (2026-11-10, uncommitted)
 

@@ -8,7 +8,7 @@
 | **Region assumed** | AWS `ap-south-1` (Mumbai) |
 | **Currency assumption** | ₹95 per US$1 (market quotes seen: ₹94.5–96.5; re-check before any budget sign-off) |
 
-> **Provenance note.** The v1 draft you reviewed was not available to me in this session, so this is a complete restatement that incorporates your ten review points and the local-first mandate. Section 0.3 records what changed relative to those ten points. Companion documents (DATABASE_DESIGN, AWS_COST_ESTIMATION, SECURITY_ARCHITECTURE, MOBILE_AND_SEO_STRATEGY, PENDING_BUSINESS_CONFIRMATIONS) are **not** revised here and must be reconciled with this version before Phase 1.
+> **Provenance note.** The v1 draft you reviewed was not available to me in this session, so this is a complete restatement that incorporates your ten review points and the local-first mandate. Section 0.3 records what changed relative to those ten points. Companion documents (DATABASE_DESIGN, AWS_COST_ESTIMATION, MOBILE_AND_SEO_STRATEGY, PENDING_BUSINESS_CONFIRMATIONS) are **not** revised here and must be reconciled with this version before Phase 1.
 
 ---
 
@@ -593,7 +593,7 @@ Visibility timeout ≥ 6× typical handler time (start 60 s); long polling 20 s;
 
 ---
 
-## 11. Security architecture summary (details in SECURITY_ARCHITECTURE.md)
+## 11. Security architecture summary (details are kept privately)
 
 Preserved unchanged: private database subnets with no public endpoint; security groups by role; KMS encryption for Aurora, S3, SQS, secrets; Secrets Manager with no secrets in code or environment files committed; TLS everywhere; server-side RBAC plus per-record ownership checks (employees see only assigned customers/leads unless granted more); director MFA plus step-up on high-risk actions; private pre-signed document access; upload validation and malware scan workflow; audit log of sensitive actions; exports restricted and logged; webhook signature verification; rate limiting at WAF and API; GitHub Actions OIDC (no long-lived AWS keys); dependency and container scanning; mobile uses PKCE with Keychain/Keystore storage.
 

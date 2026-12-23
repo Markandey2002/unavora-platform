@@ -1,10 +1,11 @@
 #!/usr/bin/env bash
-# UNAVORA — READ-ONLY AWS inspection (docs/PRODUCTION_INFRASTRUCTURE_AUDIT.md, docs/AWS_PRODUCTION_COST_OPTIMISATION.md).
+# UNAVORA — READ-ONLY AWS inspection.
 #
 # Changes NOTHING: every call below is a Describe/List/Get. It does not stop, start, reboot, resize, tag or modify any
 # resource, and it does not run commands on the instance (see the Session Manager commands at the end for that).
 #
 # Easiest place to run it: AWS CloudShell (AWS console, top bar ">_" icon) — uses your console sign-in, no keys on any PC.
+#   export INSTANCE_ID=<production instance id>
 #   bash readonly-audit.sh > unavora-aws-audit.txt 2>&1
 # Or locally with a read-only profile:  AWS_PROFILE=unavora-readonly bash readonly-audit.sh > unavora-aws-audit.txt 2>&1
 #
@@ -13,7 +14,7 @@
 # Output contains resource ids, sizes and costs — no secrets. Review it before sharing.
 set -uo pipefail
 
-INSTANCE_ID="${INSTANCE_ID:-i-0b3e98fe5ca6ab363}"
+INSTANCE_ID="${INSTANCE_ID:?set INSTANCE_ID to the id of the production instance}"
 REGIONS_HINT="${REGIONS_HINT:-ap-southeast-2 ap-south-1}"   # checked first; then every enabled region
 section() { printf '\n==================== %s ====================\n' "$*"; }
 run() { echo "\$ $*"; "$@" 2>&1 || echo "(not available: see error above)"; }

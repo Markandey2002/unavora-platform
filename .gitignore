@@ -77,3 +77,6 @@ services/api/data/
 
 # downloaded local representative photos (re-downloaded by the loader)
 infra/local/representative-photos/.cache/
+
+# Private operations notes (server details, security reviews): this repository is public
+/docs/private/

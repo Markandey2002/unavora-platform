@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # UNAVORA — one-shot AWS setup for the basic production launch on the EXISTING instance (D-051). AWS CloudShell, Sydney.
 #
+#   export INSTANCE_ID=<production instance id>
 #   bash production-setup.sh             # PLAN ONLY (default): read-only checks; prints what is missing and what would change
 #   bash production-setup.sh --execute   # creates only what is missing, after you type the instance id once
 #
@@ -14,7 +15,7 @@
 # 8 Session Manager check + bootstrap (Docker, Compose, swap, /srv/unavora, backup timer) through Run Command.
 set -euo pipefail
 
-INSTANCE_ID="${INSTANCE_ID:-i-0b3e98fe5ca6ab363}"
+INSTANCE_ID="${INSTANCE_ID:?set INSTANCE_ID to the id of the production instance}"
 REGION="${REGION:-ap-southeast-2}"
 DOMAIN="${DOMAIN:-uainfrarealestate.com}"
 ACME_EMAIL="${ACME_EMAIL:-Rahul.Shukla@uainfrarealestate.com}"   # Let's Encrypt expiry notices

@@ -40,5 +40,5 @@ if wait_healthy "${HEALTH_TIMEOUT:-600}"; then
   log "rollback healthy"
 else
   record rollback failed "from=$(basename "$live")" "to=$(basename "$target")"
-  fail "rolled-back release is not healthy — see docs/PRODUCTION_OPERATIONS.md"
+  fail "rolled-back release is not healthy — see the private operations notes"
 fi

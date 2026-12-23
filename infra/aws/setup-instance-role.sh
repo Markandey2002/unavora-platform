@@ -2,6 +2,7 @@
 # UNAVORA — least-privilege IAM role + instance profile `unavora-ec2-instance` for the existing production instance.
 # Run in AWS CloudShell (ap-southeast-2) as an administrator, from a folder that contains this script and iam/*.json.
 #
+#   export INSTANCE_ID=<production instance id>
 #   bash setup-instance-role.sh                # PLAN ONLY (default): read-only calls; prints the rendered policies and
 #                                              # exactly what would be created/changed. Changes nothing.
 #   bash setup-instance-role.sh --execute      # creates/updates the role, its two inline policies and the instance
@@ -19,7 +20,7 @@
 # send e-mail (instance-ses-policy.json is deferred, not applied), touch EC2/IAM. Cost: IAM is free.
 set -euo pipefail
 
-INSTANCE_ID="${INSTANCE_ID:-i-0b3e98fe5ca6ab363}"
+INSTANCE_ID="${INSTANCE_ID:?set INSTANCE_ID to the id of the production instance}"
 REGION="${REGION:-ap-southeast-2}"
 ROLE="${ROLE:-unavora-ec2-instance}"
 PROFILE="${PROFILE:-unavora-ec2-instance}"
@@ -95,7 +96,7 @@ for r in unavora-api unavora-web unavora-edge; do
   aws ecr describe-repositories --repository-names "$r" > /dev/null 2>&1 && echo "ECR $r: exists" || echo "ECR $r: MISSING"
 done
 aws s3api head-bucket --bucket "$BACKUP_BUCKET" > /dev/null 2>&1 && echo "bucket $BACKUP_BUCKET: exists" \
-  || echo "bucket $BACKUP_BUCKET: not found (create it: AWS_IAM_SETUP.md §6 — the role still works once it exists)"
+  || echo "bucket $BACKUP_BUCKET: not found (create it with production-setup.sh — the role still works once it exists)"
 
 # ---- rollback ---------------------------------------------------------------------------------------------------------
 if [ "$MODE" = "--rollback" ]; then
