@@ -15,17 +15,17 @@ async function firstHref(page: Page, url: string, prefix: string): Promise<strin
   return hrefs.find((h) => h.split("?")[0].split("#")[0].length > prefix.length) ?? null;
 }
 
-/** The 12 required public pages (detail pages taken from the live data). */
+/** The required public pages (detail pages taken from the live data). */
 async function requiredPages(page: Page): Promise<string[]> {
   const property = await firstHref(page, "/en/properties", "/en/properties/");
   const project = await firstHref(page, "/en/projects", "/en/projects/");
   const location = await firstHref(page, "/en", "/en/locations/");
   return ["/en", "/en/projects", "/en/properties", property, project, "/en/residential", location,
-    "/en/list-your-property", "/en/channel-partner", "/en/contact", "/en/blog", "/en/account"]
+    "/en/list-your-property", "/en/channel-partner", "/en/contact", "/en/insights", "/en/account", "/en/account/login"]
     .filter((u): u is string => !!u);
 }
 
-test("no page-level horizontal scroll on the 12 required pages at 12 widths and in landscape", async ({ page }) => {
+test("no page-level horizontal scroll on the required pages at 12 widths and in landscape", async ({ page }) => {
   test.skip(isMobile(), "the sweep sets its own viewports; runs once");
   test.setTimeout(15 * 60_000);
   const pages = await requiredPages(page);
