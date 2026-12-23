@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Shared helpers for deploy.sh, rollback.sh, backup.sh, restore.sh and healthcheck.sh (sourced, never run directly).
-# Paths (docs/PRODUCTION_DEPLOYMENT_ARCHITECTURE.md §3):
+# Paths:
 #   /srv/unavora/releases/<sha>/   one folder per release (this bundle + .env)
 #   /srv/unavora/current           symlink to the live release
 #   /srv/unavora/config/           api.env, web.env, db.env, deploy.env (mode 600, from SSM Parameter Store)

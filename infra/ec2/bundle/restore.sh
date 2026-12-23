@@ -7,7 +7,7 @@
 #       database, then drops the scratch database. The live database is not touched.
 #
 #   restore.sh production <file.dump | s3://bucket/key> --confirm-replace-production-database
-#       DISASTER RECOVERY (needs owner approval, docs/DATABASE_BACKUP_AND_RESTORE.md §5): stops api + web, RENAMES the
+#       DISASTER RECOVERY (needs owner approval): stops api + web, RENAMES the
 #       live database to unavora_before_restore_<timestamp> (kept, never dropped by this script), restores the dump as
 #       a new `unavora`, starts api + web and waits for health. To undo: stop api, rename the databases back.
 set -euo pipefail
@@ -81,7 +81,7 @@ case "$MODE" in
       fail "restore failed; previous database reinstated"
     fi
     compose "$RELEASE_DIR" up -d api web
-    wait_healthy 420 || fail "restored database is in place but the stack is not healthy — see docs/PRODUCTION_OPERATIONS.md"
+    wait_healthy 420 || fail "restored database is in place but the stack is not healthy — see the private operations notes"
     record restore-production ok "source=$SRC" "kept=$keep" "sha256=$actual"
     log "production restored from $SRC; previous database kept as $keep"
     ;;

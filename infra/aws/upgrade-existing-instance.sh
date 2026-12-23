@@ -2,12 +2,13 @@
 # UNAVORA — upgrade the EXISTING instance in place (owner decision 2026-12-21: same instance, same region, 2–4 GiB).
 # Instance id and region stay the same. Run in AWS CloudShell (ap-southeast-2) as an administrator — NOT as root user.
 #
+#   export INSTANCE_ID=<production instance id>
 #   bash upgrade-existing-instance.sh                 # PLAN ONLY (default): only ec2 describe-* calls, prints every change
 #                                                     # (safest: run it with a ReadOnlyAccess role — then it CANNOT change anything)
 #   bash upgrade-existing-instance.sh --execute       # performs the steps below after typing the instance id; stops at the first error
 #   bash upgrade-existing-instance.sh --rollback      # puts the ORIGINAL root volume and type back (see the end)
 #
-# What --execute does (docs/UNAVORA_BASIC_PRODUCTION_LAUNCH_REPORT.md §3):
+# What --execute does:
 #   1. snapshot of the current 8 GiB root volume (kept; never deleted by this script)          ~ US$0.40/month
 #   2. encrypted copy of that snapshot (default aws/ebs key)                                   ~ US$0.40/month
 #   3. new 30 GiB gp3 ENCRYPTED volume from the encrypted copy, same AZ (NEW_SIZE_GIB)          US$2.88/month
@@ -16,12 +17,12 @@
 #   6. detach the old root volume (KEPT, detached, tagged) and attach the new one as root
 #   7. START, wait for status checks (cloud-init grows the XFS root filesystem to the new size)
 #   8. allocate + associate an Elastic IP (stable address for DNS; same US$3.65/month as today's address)
-#   9. attach the instance profile unavora-ec2-instance (must exist: docs/AWS_IAM_SETUP.md §3) — enables SSM
-# Expected downtime: 5–10 minutes. The public IP 3.106.204.148 is RELEASED at stop (dynamic address); the Elastic IP
+#   9. attach the instance profile unavora-ec2-instance (must exist: setup-instance-role.sh) — enables SSM
+# Expected downtime: 5–10 minutes. The public IP is RELEASED at stop (dynamic address); the Elastic IP
 # replaces it. Nothing is deleted: the old volume and both snapshots stay until the owner removes them.
 set -euo pipefail
 
-INSTANCE_ID="${INSTANCE_ID:-i-0b3e98fe5ca6ab363}"
+INSTANCE_ID="${INSTANCE_ID:?set INSTANCE_ID to the id of the production instance}"
 REGION="${REGION:-ap-southeast-2}"
 TARGET_TYPE="${TARGET_TYPE:-t3.small}"          # t3.small (2 GiB) or t3.medium (4 GiB) — owner-approved range
 NEW_SIZE_GIB="${NEW_SIZE_GIB:-30}"     # owner: ~30 GiB (measured need about 10 GiB); can be grown online later, never shrunk
@@ -133,7 +134,7 @@ fi
 if [ "$PROFILE_NOW" = None ]; then
   say "9. instance profile"
   aws ec2 associate-iam-instance-profile --instance-id "$INSTANCE_ID" --iam-instance-profile Name="$PROFILE_NAME" > /dev/null \
-    || echo "WARNING: could not attach $PROFILE_NAME (create it first: AWS_IAM_SETUP.md §3); attach later — no restart needed"
+    || echo "WARNING: could not attach $PROFILE_NAME (create it first: setup-instance-role.sh); attach later — no restart needed"
 fi
 say "Result"
 aws ec2 describe-instances --instance-ids "$INSTANCE_ID" \

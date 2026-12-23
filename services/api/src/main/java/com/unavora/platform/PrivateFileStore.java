@@ -14,7 +14,7 @@ import org.springframework.stereotype.Component;
  * Private uploads (e.g. owner property photos). Files live OUTSIDE any public path under random names and are only
  * returned to authorised staff through the API. Type is decided by the file's magic bytes, never by its name or the
  * browser-supplied content type. No malware scanner exists locally: files are recorded as "not_scanned" and must not
- * be published until scanned (staging/production: S3 private bucket + scanning, SECURITY_ARCHITECTURE "Files").
+ * be published until scanned (staging/production: S3 private bucket + scanning).
  */
 @Component
 public class PrivateFileStore {

@@ -26,6 +26,8 @@ API `mvn verify` (unit + Testcontainers ITs) · web `npm run lint`, `npm test` (
 `npm run e2e` (Playwright, needs the local stack running).
 
 ## Rules that matter
+- This repository is public: server details, security reviews and operations guides live in the private operations
+  notes (`docs/private/`, git-ignored; ask the owner), never in a committed file.
 - Never commit secrets, `.env` files (except `.env.example`), production data, backups or uploaded documents.
 - Migrations are append-only: add `V<n>__description.sql`, never edit an applied one.
 - Synthetic data is marked `is_sample` and never public outside local/test.
@@ -42,5 +44,5 @@ in `notifications/internal/Templates.java`, wording in `resources/notifications/
 `NotificationPlanner`, and a test in `NotificationsIT`. Details: COMMUNICATION_IMPLEMENTATION_REPORT.md.
 
 ## Where to read next
-ARCHITECTURE.md · DATABASE_DESIGN.md · CRM_SPECIFICATION.md · SECURITY_ARCHITECTURE.md · DECISION_LOG.md ·
+ARCHITECTURE.md · DATABASE_DESIGN.md · CRM_SPECIFICATION.md · DECISION_LOG.md ·
 MASTER_PLAN_2026-11-13.md · LAUNCH_READINESS_REPORT.md.

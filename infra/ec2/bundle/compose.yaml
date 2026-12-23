@@ -3,7 +3,7 @@
 # Started ONLY by deploy.sh / rollback.sh, which write `.env` next to this file (image tags, domain, limits) and the
 # secret env files in /srv/unavora/config (mode 600, read from SSM Parameter Store). Never start it by hand with
 # `down -v`: data lives in BIND MOUNTS under /srv/unavora (postgres/, data/), which `docker compose down -v` does not
-# delete — but do not rely on that either: production procedures never use `down` at all (docs/PRODUCTION_OPERATIONS.md).
+# delete — but do not rely on that either: production procedures never use `down` at all.
 #
 # Default memory limits fit a 2 GiB instance (basic launch, no ClamAV); raise them in deploy.env on 4 GiB.
 # Public surface: nginx on 80/443 only. PostgreSQL, the API (8080/8081), the website (3000) and clamd (3310) are on

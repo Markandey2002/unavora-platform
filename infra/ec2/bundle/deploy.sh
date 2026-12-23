@@ -190,7 +190,7 @@ faillog="$LOGS/failed-${SHA:0:12}-$(date -u +%Y%m%dT%H%M%SZ).log"
 { compose "$RELEASE_DIR" ps; compose "$RELEASE_DIR" logs --no-color --tail 200 api web nginx postgres; } > "$faillog" 2>&1 || true
 log "NEW RELEASE UNHEALTHY — last API/web log lines (full log: $faillog):"
 compose "$RELEASE_DIR" logs --no-color --tail 40 api web || true
-migration_ok || log "Flyway history has a FAILED migration — see $faillog and docs/PRODUCTION_DEPLOYMENT_RUNBOOK.md §7 (no automatic database rollback)"
+migration_ok || log "Flyway history has a FAILED migration — see $faillog and the private operations notes (no automatic database rollback)"
 status=rollback-none
 if [ -n "$PREVIOUS" ] && [ -f "$PREVIOUS/compose.yaml" ]; then
   log "rolling back to $(basename "$PREVIOUS") (application images only; database and files untouched)"

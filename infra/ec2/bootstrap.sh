@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# ONE-TIME setup of the approved Amazon Linux 2023 EC2 instance for UNAVORA (docs/PRODUCTION_DEPLOYMENT_RUNBOOK.md §3).
+# ONE-TIME setup of the approved Amazon Linux 2023 EC2 instance for UNAVORA.
 # Run as root through Systems Manager -> Session Manager (or as EC2 user data on a new instance). Safe to run again.
 # Installs Docker, the Compose plugin, jq and the AWS CLI; adds a swap file; creates /srv/unavora; installs the nightly
 # backup timer. It does NOT start the application (the first deployment does) and changes no AWS resources.
@@ -42,7 +42,7 @@ if ! swapon --show | grep -q /swapfile; then
   sysctl -w vm.swappiness=10 > /dev/null && echo 'vm.swappiness=10' > /etc/sysctl.d/90-unavora.conf
 fi
 
-# Folders (docs/PRODUCTION_DEPLOYMENT_ARCHITECTURE.md §3). uid 10001 = API container user; 70 = postgres (alpine).
+# Folders. uid 10001 = API container user; 70 = postgres (alpine).
 install -d -m 0755 /srv/unavora /srv/unavora/releases /srv/unavora/logs /srv/unavora/letsencrypt /srv/unavora/acme
 install -d -m 0700 /srv/unavora/config /srv/unavora/backups
 install -d -m 0700 -o 70 -g 70 /srv/unavora/postgres
@@ -91,4 +91,4 @@ systemctl enable --now unavora-backup.timer
 # The SSM agent is preinstalled on Amazon Linux 2023; deployments arrive through it.
 systemctl enable --now amazon-ssm-agent
 
-echo "Bootstrap complete. Next: SSM parameters (docs/AWS_IAM_SETUP.md §5), then the first deployment."
+echo "Bootstrap complete. Next: SSM parameters (infra/ec2/env/*.example), then the first deployment."

@@ -29,7 +29,7 @@ The Playwright end-to-end suite stays a local/manual gate (removed from CI by PR
 * `deploy` job → `vars.AWS_PRODUCTION_DEPLOY_ROLE_ARN` (`unavora-github-deploy-production`, an **environment**
   variable of `production`): trusted only for `environment:production`; SSM SendCommand to one instance.
 * `permissions: id-token: write` is granted only to those two jobs; every other job has `contents: read`.
-Role setup: `AWS_IAM_SETUP.md` §2–3.
+Role setup: see the private operations notes.
 
 ## 4. Repository settings to make (owner, free)
 

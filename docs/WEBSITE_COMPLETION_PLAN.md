@@ -23,7 +23,7 @@ Rules for this plan:
 | 8 | **Director CMS additions** | `cms_pages`, `banners`, audit log | draft → submit for approval → publish/unpublish with separate draft and live content, staff-only preview, history. Covers: hero text and image, category tiles, homepage section order, SEO title/description overrides, associations (with logo-permission record), careers page and openings. Site image library through the media pipeline |
 | 9 | **Maps, Insights, videos, testimonials** | location fields, content CMS | click-to-load OpenStreetMap embed: exact pin only when coordinates are approved and `hide_exact_location = false`, otherwise an approximate locality area or no map; featured Insight; cover images; video thumbnails proxied server-side (no Google request before a click); testimonial rating optional (never invented) |
 | 10 | **QA** | existing scripts | standalone server (`.next/standalone/server.js`), Lighthouse mobile/desktop, axe-core, scripted keyboard checks, accessibility-tree spot checks (a real screen reader is not available to the agent; marked as an owner/manual check), broken-link/image crawl, viewports 320→1920, journeys A–G as Playwright tests |
-| 11 | **Reports** | — | WEBSITE_FUNCTIONALITY_MATRIX, CONTENT_READINESS_CHECKLIST, updated WEBSITE_UI_UX_REVIEW, TEST_RESULTS, PHASE_STATUS, DECISION_LOG, SECURITY_ARCHITECTURE, OpenAPI |
+| 11 | **Reports** | — | WEBSITE_FUNCTIONALITY_MATRIX, CONTENT_READINESS_CHECKLIST, updated WEBSITE_UI_UX_REVIEW, TEST_RESULTS, PHASE_STATUS, DECISION_LOG, OpenAPI |
 
 ## Permissions (existing roles, no new role)
 
