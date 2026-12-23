@@ -1,9 +1,12 @@
 import { BRAND } from "@/lib/brand";
 import type { Metadata } from "next";
 
-/** Public origin of the website. SITE_URL is set per environment; local default for development. */
+/**
+ * Public origin of the website. SITE_URL is set on the server; while the image is built only NEXT_PUBLIC_SITE_URL exists
+ * (pages prerendered then, such as the first sitemap, must not carry localhost links). Local default for development.
+ */
 export function siteUrl(): string {
-  return (process.env.SITE_URL ?? "http://localhost:3000").replace(/\/+$/, "");
+  return (process.env.SITE_URL ?? process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000").replace(/\/+$/, "");
 }
 
 export type MetaOptions = {

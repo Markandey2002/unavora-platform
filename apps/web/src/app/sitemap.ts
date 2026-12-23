@@ -4,18 +4,20 @@ import { categoryPath } from "@/lib/blog";
 import { citySlug } from "@/lib/site";
 import { siteUrl } from "@/lib/seo";
 
-export const revalidate = 3600;
+// The build has no API, so a new image starts with the main pages only; the first visits after deployment refresh it.
+export const revalidate = 600;
 
 const STATIC = ["", "/about", "/properties", "/residential", "/commercial", "/plots", "/projects", "/channel-partner", "/list-your-property", "/contact", "/privacy", "/terms"];
 
 /** Public pages in both languages with hreflang alternates; listings and projects from the live public API. */
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const base = siteUrl();
-  const entry = (path: string, priority: number): MetadataRoute.Sitemap[number] => ({
-    url: `${base}/en${path}`, priority, changeFrequency: "weekly",
+  // One entry per language: every language version is listed itself and names both versions.
+  const entry = (lang: string, path: string, priority: number): MetadataRoute.Sitemap[number] => ({
+    url: `${base}/${lang}${path}`, priority, changeFrequency: "weekly",
     alternates: { languages: { en: `${base}/en${path}`, hi: `${base}/hi${path}` } },
   });
-  const out: MetadataRoute.Sitemap = STATIC.map((p) => entry(p, p === "" ? 1 : 0.7));
+  const out: MetadataRoute.Sitemap = STATIC.flatMap((p) => ["en", "hi"].map((l) => entry(l, p, p === "" ? 1 : 0.7)));
   // Founder profile: English only until a reviewed Hindi translation exists (the Hindi page is noindex).
   out.push({ url: `${base}/en/about/founder`, priority: 0.6, changeFrequency: "monthly", alternates: { languages: { en: `${base}/en/about/founder` } } });
   try {

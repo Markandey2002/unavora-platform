@@ -80,7 +80,7 @@ require "$CONFIG/db.env" POSTGRES_PASSWORD APP_DB_PASSWORD
 require "$CONFIG/api.env" DB_PASSWORD OIDC_ISSUER_URI CORS_ALLOWED_ORIGINS INTERNAL_SERVICE_TOKEN CUSTOMER_GOOGLE_MODE \
   STAFF_AUTH_MODE STAFF_OIDC_ISSUER_URI STAFF_OIDC_CLIENT_ID STAFF_OIDC_CLIENT_SECRET STAFF_OIDC_REDIRECT_URI \
   STAFF_OIDC_POST_LOGOUT_REDIRECT_URI WHATSAPP_OTP_MODE OTP_HMAC_SECRET NOTIFICATIONS_ENABLED EMAIL_PROVIDER WHATSAPP_PROVIDER
-require "$CONFIG/web.env" INTERNAL_SERVICE_TOKEN CUSTOMER_AUTH_MODE SITE_INDEXABLE
+require "$CONFIG/web.env" INTERNAL_SERVICE_TOKEN CUSTOMER_AUTH_MODE
 require "$CONFIG/deploy.env" DOMAIN ACME_EMAIL
 [ "$(env_value "$CONFIG/api.env" DB_PASSWORD)" = "$(env_value "$CONFIG/db.env" APP_DB_PASSWORD)" ] \
   || fail "api DB_PASSWORD must equal db APP_DB_PASSWORD"
@@ -92,9 +92,6 @@ if grep -Eq '^(CUSTOMER_AUTH_MODE|CUSTOMER_GOOGLE_MODE|WHATSAPP_OTP_MODE|STAFF_A
 fi
 if grep -Eq '^(UNAVORA_PUBLIC_INCLUDE_SAMPLE_CONTENT|SPRING_FLYWAY_LOCATIONS)=' "$CONFIG/api.env"; then
   fail "sample content / extra Flyway locations must not be configured outside local development"
-fi
-if [ "$ENVIRONMENT" != production ] && [ "$(env_value "$CONFIG/web.env" SITE_INDEXABLE)" = true ]; then
-  fail "SITE_INDEXABLE=true is allowed only in production"
 fi
 # Live sending needs a separate, recorded owner approval (deploy/LIVE_EMAIL_APPROVED, deploy/LIVE_WHATSAPP_APPROVED).
 if [ "$(env_value "$CONFIG/api.env" SES_ENABLED)" = true ] && [ "$(env_value "$CONFIG/deploy.env" LIVE_EMAIL_APPROVED)" != yes ]; then

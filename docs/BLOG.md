@@ -30,7 +30,7 @@ Text format: blank line = paragraph, `## ` heading, `### ` smaller heading, `- `
 - Fill in "Canonical URL" only for an article first published on another website; it is then left out of the sitemap.
 - "Updated" changes only when the text changes after publication.
 - Structured data: Article (or VideoObject) with BreadcrumbList.
-- The whole site is open to search engines only where `SITE_INDEXABLE=true`.
+- Search engines may crawl the site only at https://uainfrarealestate.com; test addresses are always blocked.
 
 ## Database (V23, additive)
 `articles`: more categories, statuses `in_review` and `scheduled`, `reviewed_by`, `reviewed_at`, `content_updated_at`.

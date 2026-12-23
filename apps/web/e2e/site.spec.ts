@@ -103,9 +103,14 @@ test("projects, legal pages, 404 and SEO files", async ({ page, request }) => {
   await expect(page.getByText("We could not find that page")).toBeVisible();
   const sitemap = await request.get("/sitemap.xml");
   expect(sitemap.ok()).toBeTruthy();
-  expect(await sitemap.text()).toContain("/en/properties/");
+  const urls = await sitemap.text();
+  expect(urls).toContain("/en/properties/");
+  expect(urls).toContain("/hi/about</loc>");
+  expect(urls).not.toMatch(/\/(staff|account|_bff|api)\b/);
   const robots = await request.get("/robots.txt");
   expect(robots.ok()).toBeTruthy();
+  // The test server is not the production website, so it must stay closed to crawlers.
+  expect(await robots.text()).toMatch(/^Disallow: \/$/m);
 });
 
 test("property detail: facts, illustration notice, enquiry panel and related listings", async ({ page }) => {
