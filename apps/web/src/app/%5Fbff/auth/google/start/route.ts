@@ -2,7 +2,7 @@
 // mock mode: redirects to the local synthetic account chooser (no Google contact).
 // google mode: Authorization Code + PKCE + state + nonce against accounts.google.com (requires approved OAuth client).
 import { NextRequest, NextResponse } from "next/server";
-import { OAUTH_COOKIE, encodeState, isSecure, pkceChallenge, randomUrlSafe, siteOrigin } from "@/lib/bff";
+import { OAUTH_COOKIE, encodeState, isSecure, pkceChallenge, randomUrlSafe, redirectTo, siteOrigin } from "@/lib/bff";
 import { customerAuthMode } from "@/lib/customer";
 
 export const dynamic = "force-dynamic";
@@ -10,17 +10,16 @@ export const dynamic = "force-dynamic";
 export async function GET(req: NextRequest) {
   const lang = req.nextUrl.searchParams.get("lang") === "hi" ? "hi" : "en";
   const mode = customerAuthMode();
-  if (mode === "disabled") return NextResponse.redirect(new URL(`/${lang}/account?error=unavailable`, req.url), 303);
+  if (mode === "disabled") return redirectTo(`/${lang}/account?error=unavailable`);
 
   const st = { state: randomUrlSafe(), nonce: randomUrlSafe(), verifier: randomUrlSafe(48), lang };
-  let target: URL;
+  let res: NextResponse;
   if (mode === "mock") {
-    target = new URL(`/${lang}/account/mock-google`, req.url);
-    target.searchParams.set("state", st.state);
+    res = redirectTo(`/${lang}/account/mock-google?state=${st.state}`);
   } else {
     const clientId = process.env.GOOGLE_OAUTH_CLIENT_ID;
-    if (!clientId) return NextResponse.redirect(new URL(`/${lang}/account?error=unavailable`, req.url), 303);
-    target = new URL("https://accounts.google.com/o/oauth2/v2/auth");
+    if (!clientId) return redirectTo(`/${lang}/account?error=unavailable`);
+    const target = new URL("https://accounts.google.com/o/oauth2/v2/auth");
     target.search = new URLSearchParams({
       client_id: clientId,
       redirect_uri: `${siteOrigin(req)}/_bff/auth/google/callback`,
@@ -32,8 +31,8 @@ export async function GET(req: NextRequest) {
       code_challenge_method: "S256",
       prompt: "select_account",
     }).toString();
+    res = NextResponse.redirect(target, 303);
   }
-  const res = NextResponse.redirect(target, 303);
   res.cookies.set(OAUTH_COOKIE, encodeState(st), {
     httpOnly: true, secure: isSecure(req), sameSite: "lax", path: "/_bff/auth", maxAge: 600,
   });
