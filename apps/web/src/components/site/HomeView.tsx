@@ -345,7 +345,7 @@ export async function HomeView({ lang, blocks, preview = false }: { lang: Lang; 
         <section aria-labelledby="insights-title" className="mx-auto max-w-7xl px-4 py-20 sm:px-6 lg:px-8 lg:py-28">
           <div className="flex flex-wrap items-end justify-between gap-6">
             <SectionHeading id="insights-title" eyebrow={x.insights.eyebrow} title={x.insights.latest} />
-            <Link href={`/${lang}/insights`} className={btn.outline}>{x.insights.viewAll}</Link>
+            <Link href={`/${lang}/blog`} className={btn.outline}>{x.insights.viewAll}</Link>
           </div>
           <ul className="mt-10 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">{insights.items.map((a) => <ArticleCard key={a.id} a={a} lang={lang} x={x} />)}</ul>
         </section>
@@ -362,7 +362,7 @@ export async function HomeView({ lang, blocks, preview = false }: { lang: Lang; 
               {videos.items.map((v) => v.youtubeId && (
                 <li key={v.id}>
                   <LiteYouTube id={v.youtubeId} title={v.title} labels={{ play: x.insights.play, note: x.insights.videoNote }} />
-                  <Link href={`/${lang}/insights/${v.slug}`} className="font-display mt-3 block text-xl font-semibold hover:underline">{v.title}</Link>
+                  <Link href={`/${lang}/blog/${v.slug}`} className="font-display mt-3 block text-xl font-semibold hover:underline">{v.title}</Link>
                 </li>
               ))}
             </ul>

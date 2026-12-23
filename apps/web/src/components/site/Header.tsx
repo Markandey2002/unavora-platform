@@ -34,7 +34,7 @@ export function navItems(lang: string, t: SiteDictionary, extra?: { insights: st
         { label: t.nav.locations, href: L("/#locations") },
       ],
     },
-    ...(extra?.hasInsights ? [{ label: extra.insights, href: L("/insights") }] : []),
+    ...(extra?.hasInsights ? [{ label: extra.insights, href: L("/blog") }] : []),
     { label: t.nav.partner, href: L("/channel-partner") },
     { label: t.nav.contact, href: L("/contact") },
   ];
