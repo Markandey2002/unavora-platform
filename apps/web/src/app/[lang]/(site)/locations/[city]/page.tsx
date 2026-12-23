@@ -3,12 +3,14 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { EnquiryForm } from "@/components/EnquiryForm";
 import { PropertyCard } from "@/components/PropertyCard";
+import { ArticleCard } from "@/components/site/ArticleCard";
 import { PageHero } from "@/components/site/PageHero";
 import { btn, Icon, SectionHeading } from "@/components/site/ui";
 import { getDictionary, isLang } from "@/i18n/dictionaries";
 import { getExtraDictionary } from "@/i18n/extra";
 import { getSiteDictionary } from "@/i18n/site";
-import { getLocationContent, getLocations, searchProperties } from "@/lib/api";
+import { getArticles, getLocationContent, getLocations, searchProperties } from "@/lib/api";
+import { BLOG_CATEGORIES, categoryPath } from "@/lib/blog";
 import { pageMeta } from "@/lib/seo";
 import { cityLabel, citySlug, groupByCity } from "@/lib/site";
 
@@ -41,9 +43,11 @@ export default async function LocationPage({ params }: Props) {
   const s = getSiteDictionary(lang);
   const x = getExtraDictionary(lang);
   const name = cityLabel(c.city, lang);
-  const [content, listings] = await Promise.all([
+  const topic = BLOG_CATEGORIES.find((b) => b.code === city)?.code;   // Noida, Lucknow and Prayagraj have a blog category
+  const [content, listings, articles] = await Promise.all([
     getLocationContent(lang, city),
     searchProperties(lang, { city: c.city, limit: "50" }).catch(() => ({ items: [], nextCursor: null })),
+    topic ? getArticles(lang, { category: topic, limit: 3 }) : { items: [], total: 0 },
   ]);
   const byCategory = (["residential", "commercial", "land"] as const)
     .map((k) => ({ k, n: listings.items.filter((p) => p.category === k).length })).filter((x) => x.n > 0);
@@ -93,6 +97,16 @@ export default async function LocationPage({ params }: Props) {
           )}
         </div>
       </section>
+
+      {topic && articles.items.length > 0 && (
+        <section aria-labelledby="city-articles" className="mx-auto max-w-7xl px-4 py-14 sm:px-6 lg:px-8">
+          <div className="flex flex-wrap items-end justify-between gap-4">
+            <SectionHeading id="city-articles" eyebrow={x.insights.eyebrow} title={x.insights.cityMore.replace("{city}", name)} />
+            <Link href={`/${lang}${categoryPath(topic)}`} className={btn.outline}>{x.insights.viewAll}</Link>
+          </div>
+          <ul className="mt-8 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">{articles.items.map((a) => <ArticleCard key={a.id} a={a} lang={lang} x={x} />)}</ul>
+        </section>
+      )}
     </>
   );
 }

@@ -212,8 +212,13 @@ export type ArticleSummary = {
   authorName: string; publishedAt: string; youtubeId: string | null; languages: string[];
   /** Director-chosen featured Insight; cover only when an approved library image is set. */
   featured: boolean; coverImage: string | null; coverAlt: string | null;
+  /** Last change of the text after publication (equals publishedAt when never changed). */
+  updatedAt: string; tags: string[];
+  /** Set only for an article first published elsewhere. */
+  canonicalUrl: string | null;
 };
-export type ArticleDetail = { article: ArticleSummary; body: string; related: ArticleSummary[]; videoDescription: string | null; slugs: Partial<Record<"en" | "hi", string>> };
+export type ArticleDetail = { article: ArticleSummary; body: string; related: ArticleSummary[]; videoDescription: string | null; slugs: Partial<Record<"en" | "hi", string>>;
+  seoTitle: string | null; metaDescription: string | null };
 
 /** All language slugs of a public listing / project / Insight, found by ANY of its slugs (null when not public). */
 export async function findSlugs(kind: "properties" | "projects" | "articles", slug: string): Promise<Partial<Record<"en" | "hi", string>> | null> {
@@ -225,14 +230,22 @@ export async function findSlugs(kind: "properties" | "projects" | "articles", sl
 }
 export type Testimonial = { displayName: string; rating: number | null; body: string; propertyTitle: string | null };
 
-export async function getArticles(lang: string, p: { kind?: string; category?: string; q?: string; limit?: number; offset?: number; featured?: boolean } = {}): Promise<{ items: ArticleSummary[]; total: number }> {
+export async function getArticles(lang: string, p: { kind?: string; category?: string; q?: string; limit?: number; offset?: number; featured?: boolean; tag?: string } = {}, strict = false): Promise<{ items: ArticleSummary[]; total: number }> {
   const qs = new URLSearchParams({ lang });
   for (const [k, v] of Object.entries(p)) if (v !== undefined && v !== "") qs.set(k, String(v));
   try {
     const res = await fetch(`${base}/api/v1/public/articles?${qs}`, { next: { revalidate: 60, tags: [PUBLIC_TAG] } });
     if (res.ok) return res.json();
-  } catch { /* fall through */ }
+    if (strict) throw new Error(`articles failed: ${res.status}`);
+  } catch (e) { if (strict) throw e; }
   return { items: [], total: 0 };
+}
+
+/** Public articles per category and language. Throws when the API fails: an outage must never look like an empty blog. */
+export async function getArticleCategories(): Promise<{ category: string; en: number; hi: number }[]> {
+  const res = await fetch(`${base}/api/v1/public/article-categories`, { next: { revalidate: 60, tags: [PUBLIC_TAG] } });
+  if (!res.ok) throw new Error(`article categories failed: ${res.status}`);
+  return res.json();
 }
 
 export async function getArticle(lang: string, slug: string): Promise<ArticleDetail | null> {

@@ -196,7 +196,7 @@ export const staffApi = {
   article: (session: string, id: string) => call<ArticleFull>("GET", `/internal/v1/staff/content/articles/${id}`, { session }),
   createArticle: (session: string, body: ArticleInput) => call<{ id: string }>("POST", "/internal/v1/staff/content/articles", { session, body }),
   updateArticle: (session: string, id: string, body: ArticleInput) => call<ArticleFull>("PUT", `/internal/v1/staff/content/articles/${id}`, { session, body }),
-  articleStatus: (session: string, id: string, status: string) => call<ArticleFull>("POST", `/internal/v1/staff/content/articles/${id}/status`, { session, body: { status } }),
+  articleStatus: (session: string, id: string, body: { status: string; factsChecked: boolean; publishAt: string | null }) => call<ArticleFull>("POST", `/internal/v1/staff/content/articles/${id}/status`, { session, body }),
   testimonials: (session: string) => call<TestimonialRow[]>("GET", "/internal/v1/staff/content/testimonials", { session }),
   addTestimonial: (session: string, body: { displayName: string; rating: number | null; body: string; consentConfirmed: boolean; consentNote: string; publish: boolean }) =>
     call<{ id: string }>("POST", "/internal/v1/staff/content/testimonials", { session, body }),
@@ -264,12 +264,14 @@ export type SubmissionDetail = {
   photos: { id: string; name: string; size: number; scanStatus: string }[]; canReview: boolean; canDecide: boolean;
   propertyId: string | null; convertedAt: string | null;
 };
-export type ArticleTranslation = { title: string; slug: string; excerpt: string | null; body: string };
+export type ArticleTranslation = { title: string; slug: string; excerpt: string | null; body: string;
+  seoTitle: string | null; metaDescription: string | null; canonicalUrl: string | null; coverAlt: string | null; tags: string[] };
 export type ArticleInput = { kind: string; category: string; authorName: string; youtubeId: string | null; en: ArticleTranslation; hi: ArticleTranslation | null;
   featured: boolean; coverMediaId: string | null; videoDescription: string | null };
 export type ArticleRow = { id: string; kind: string; category: string; status: string; titleEn: string; slugEn: string; hasHindi: boolean; authorName: string; publishedAt: string | null; updatedAt: string };
 export type ArticleFull = { id: string; kind: string; category: string; status: string; authorName: string; youtubeId: string | null; publishedAt: string | null; en: ArticleTranslation; hi: ArticleTranslation | null;
-  featured: boolean; coverMediaId: string | null; videoDescription: string | null };
+  featured: boolean; coverMediaId: string | null; videoDescription: string | null;
+  reviewedBy: string | null; reviewedAt: string | null; canPublish: boolean; canEdit: boolean };
 export type TestimonialRow = { id: string; displayName: string | null; rating: number | null; body: string | null; status: string; consentAt: string | null; consentNote: string | null; createdAt: string };
 export type LocationContentRow = { city: string; slug: string; listings: number; hasContent: boolean; published: boolean; en: { title: string; intro: string } | null; hi: { title: string; intro: string } | null };
 export type CompanyFacts = {

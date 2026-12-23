@@ -6,6 +6,7 @@ import { cookies } from "next/headers";
 import { revalidatePath, updateTag } from "next/cache";
 import { redirect } from "next/navigation";
 import { PUBLIC_TAG } from "@/lib/api";
+import { parseTags } from "@/lib/blog";
 import { staffApi, staffSessionFrom, type ArticleInput } from "@/lib/staff";
 
 const str = (f: FormData, k: string) => String(f.get(k) ?? "").trim();
@@ -36,9 +37,11 @@ export async function decideSubmission(f: FormData) {
   done(l, `submissions/${id}`, await staffApi.decideSubmission(await session(l), id, str(f, "decision"), str(f, "note")));
 }
 
-// ---- Insights ----
+// ---- blog ----
 function articleFrom(f: FormData): ArticleInput {
-  const tr = (p: string) => ({ title: str(f, `${p}Title`), slug: str(f, `${p}Slug`), excerpt: str(f, `${p}Excerpt`) || null, body: str(f, `${p}Body`) });
+  const tr = (p: string) => ({ title: str(f, `${p}Title`), slug: str(f, `${p}Slug`), excerpt: str(f, `${p}Excerpt`) || null, body: str(f, `${p}Body`),
+    seoTitle: str(f, `${p}SeoTitle`) || null, metaDescription: str(f, `${p}MetaDescription`) || null, canonicalUrl: str(f, `${p}CanonicalUrl`) || null,
+    coverAlt: str(f, `${p}CoverAlt`) || null, tags: parseTags(str(f, `${p}Tags`)) });
   const hi = tr("hi");
   return {
     kind: str(f, "kind"), category: str(f, "category"), authorName: str(f, "authorName"), youtubeId: str(f, "youtubeId") || null,
@@ -47,18 +50,22 @@ function articleFrom(f: FormData): ArticleInput {
   };
 }
 
-export async function saveArticle(f: FormData) {
+/** Saves the article. A failure is returned to the open form instead of redirecting, so no typed text is lost. */
+export async function saveArticle(_prev: { error: string | null }, f: FormData): Promise<{ error: string | null }> {
   const l = lang(f), id = safeId(str(f, "id"));
   const s = await session(l);
-  if (id) done(l, `content/articles/${id}`, await staffApi.updateArticle(s, id, articleFrom(f)));
-  const r = await staffApi.createArticle(s, articleFrom(f));
-  if (r.ok) { updateTag(PUBLIC_TAG); revalidatePath("/", "layout"); redirect(`/${l}/staff/content/articles/${r.data.id}?saved=1`); }
-  done(l, "content/articles/new", r);
+  const r = id ? await staffApi.updateArticle(s, id, articleFrom(f)) : await staffApi.createArticle(s, articleFrom(f));
+  if (!r.ok) return { error: r.status === 401 ? "session_expired" : r.code };
+  done(l, `content/articles/${r.data.id}`, r, `saved=${Date.now()}`);   // a new value each time reloads the form with what was stored
 }
 
 export async function setArticleStatus(f: FormData) {
   const l = lang(f), id = safeId(str(f, "id"));
-  done(l, `content/articles/${id}`, await staffApi.articleStatus(await session(l), id, str(f, "status")));
+  done(l, `content/articles/${id}`, await staffApi.articleStatus(await session(l), id, {
+    status: str(f, "status"), factsChecked: f.get("factsChecked") === "on",
+    // <input type="datetime-local"> is India time in the CRM
+    publishAt: /^\d{4}-\d\d-\d\dT\d\d:\d\d$/.test(str(f, "publishAt")) ? `${str(f, "publishAt")}:00+05:30` : null,
+  }));
 }
 
 // ---- testimonials ----

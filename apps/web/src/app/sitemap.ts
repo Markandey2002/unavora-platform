@@ -1,5 +1,6 @@
 import type { MetadataRoute } from "next";
-import { getArticles, getLocations, getProjects, getSiteBlocks, searchProperties, type PropertySummary } from "@/lib/api";
+import { getArticleCategories, getArticles, getLocations, getProjects, getSiteBlocks, searchProperties, type ArticleSummary, type PropertySummary } from "@/lib/api";
+import { categoryPath } from "@/lib/blog";
 import { citySlug } from "@/lib/site";
 import { siteUrl } from "@/lib/seo";
 
@@ -38,16 +39,47 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       }
       // City pages exist only for cities with published listings (no empty SEO pages).
       for (const city of new Set((await getLocations(lang)).map((l) => l.city))) out.push({ url: `${base}/${lang}/locations/${citySlug(city)}`, priority: 0.7, changeFrequency: "weekly" });
-      const articles = await getArticles(lang, { limit: 24 });
-      if (articles.total > 0) out.push({ url: `${base}/${lang}/insights`, priority: 0.6, changeFrequency: "weekly" });
       // Careers only while the director has published it (unpublished/draft CMS content is never listed).
       if ((await getSiteBlocks(lang)).careers) out.push({ url: `${base}/${lang}/careers`, priority: 0.4, changeFrequency: "weekly" });
-      for (const a of articles.items) out.push({ url: `${base}/${lang}/insights/${a.slug}`, priority: 0.6, changeFrequency: "monthly" });
     }
+    out.push(...await blogEntries(base));
   } catch (e) {
     // API unreachable: fail instead of caching an incomplete sitemap for an hour. With ISR the last complete sitemap
     // keeps being served; at build time (no API) only the static pages are listed.
     if (process.env.NEXT_PHASE !== "phase-production-build") throw e;
+  }
+  return out;
+}
+
+/**
+ * Blog: public articles with their real last change, and the listing and category pages that hold articles. hreflang
+ * names only existing translations. An article whose canonical address is another website is left out.
+ */
+async function blogEntries(base: string): Promise<MetadataRoute.Sitemap> {
+  const langs = ["en", "hi"] as const;
+  const out: MetadataRoute.Sitemap = [];
+  const pages = (paths: Partial<Record<"en" | "hi", string>>, rest: Partial<MetadataRoute.Sitemap[number]>) => {
+    const languages = Object.fromEntries(Object.entries(paths).map(([l, p]) => [l, `${base}/${l}${p}`]));
+    for (const url of Object.values(languages)) out.push({ url, ...rest, alternates: { languages } });
+  };
+  const counts = await getArticleCategories();
+  const listing = (path: string, rows: typeof counts) =>
+    pages(Object.fromEntries(langs.filter((l) => rows.some((r) => r[l] > 0)).map((l) => [l, path])), { priority: 0.6, changeFrequency: "weekly" });
+  listing("/blog", counts);
+  for (const c of counts) { const p = categoryPath(c.category); if (p) listing(p, [c]); }
+
+  const byId = new Map<string, Partial<Record<"en" | "hi", ArticleSummary>>>();
+  for (const lang of langs) {
+    for (let offset = 0; offset < 2400; offset += 24) {
+      const page = await getArticles(lang, { limit: 24, offset }, true);
+      for (const a of page.items) byId.set(a.id, { ...byId.get(a.id), [lang]: a });
+      if (offset + 24 >= page.total) break;
+    }
+  }
+  for (const tr of byId.values()) {
+    const own = langs.flatMap((l) => { const a = tr[l]; return a && !a.canonicalUrl ? [[l, a] as const] : []; });
+    if (own.length === 0) continue;
+    pages(Object.fromEntries(own.map(([l, a]) => [l, `/blog/${a.slug}`])), { lastModified: own[0][1].updatedAt, priority: 0.7, changeFrequency: "monthly" });
   }
   return out;
 }

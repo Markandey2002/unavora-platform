@@ -57,27 +57,28 @@ test("employee cannot open the content screens", async ({ page }) => {
   await signOut(page);
 });
 
-test("director publishes an Insight in the CRM; it appears on the website with sharing", async ({ page }) => {
+test("director publishes a blog article in the CRM; it appears on the website with sharing", async ({ page }) => {
   test.skip(test.info().project.name === "mobile", "CRM publishing runs once (desktop)");
   test.setTimeout(120_000);
   await signIn(page, "director");
   await page.goto("/en/staff/content/articles/new");
   const f = page.getByTestId("article-form");
-  await f.getByLabel("Category").selectOption("guide");
+  await f.getByLabel("Category").selectOption("buying_guide");
   await f.getByLabel("Author name").fill("UNAVORA team");
-  const en = f.locator("fieldset").first();
-  await en.getByLabel("Title").fill(`E2E guide ${tag}`);
+  const en = f.locator("fieldset[lang=en]");
+  await en.getByLabel("Title", { exact: true }).fill(`E2E guide ${tag}`);
   await en.getByLabel("URL slug").fill(`e2e-guide-${tag}`);
   await en.getByLabel("Summary").fill("Checklist for buyers");
   await en.getByLabel(/^Text/).fill(`First paragraph ${tag}.\n\n## Checklist\n- Documents\n- Possession date`);
   await f.getByRole("button", { name: "Save" }).click();
-  await expect(page.getByTestId("article-status")).toHaveText("draft");
+  await expect(page.getByTestId("article-status")).toHaveText("Draft");
+  await page.getByLabel(/checked its facts/).check();
   await page.getByRole("button", { name: "Publish" }).click();
-  await expect(page.getByTestId("article-status")).toHaveText("published");
+  await expect(page.getByTestId("article-status")).toHaveText("Published");
   const editorUrl = page.url();
   await signOut(page);
 
-  await page.goto(`/en/insights?q=${tag}`);
+  await page.goto(`/en/blog?q=${tag}`);
   await page.getByRole("link", { name: `E2E guide ${tag}` }).click();
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(`E2E guide ${tag}`);
   await expect(page.getByRole("heading", { name: "Checklist" })).toBeVisible();
@@ -89,7 +90,7 @@ test("director publishes an Insight in the CRM; it appears on the website with s
   await signIn(page, "director");
   await page.goto(editorUrl);
   await page.getByRole("button", { name: "Archive" }).click();
-  await expect(page.getByTestId("article-status")).toHaveText("archived");
+  await expect(page.getByTestId("article-status")).toHaveText("Archived");
   await signOut(page);
   expect((await page.goto(publicUrl))?.status()).toBe(404);
 });

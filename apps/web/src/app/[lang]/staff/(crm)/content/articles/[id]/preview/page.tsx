@@ -9,11 +9,11 @@ import { getStaffDictionary } from "@/i18n/staff";
 import { staffApi } from "@/lib/staff";
 import { handle, isError, requireStaff } from "@/lib/staffPage";
 
-export const metadata: Metadata = { title: "Insight preview", robots: { index: false, follow: false } };
+export const metadata: Metadata = { title: "Article preview", robots: { index: false, follow: false } };
 export const dynamic = "force-dynamic";
 type Props = { params: Promise<{ lang: string; id: string }>; searchParams: Promise<Record<string, string | undefined>> };
 
-/** Staff-only preview of an Insight exactly as its text will render, in any status (draft included). */
+/** Staff-only preview of an article exactly as its text will render, in any status (draft included). */
 export default async function InsightPreview({ params, searchParams }: Props) {
   const { lang, id } = await params;
   if (!isLang(lang) || !/^[0-9a-f-]{36}$/.test(id)) notFound();
@@ -34,10 +34,11 @@ export default async function InsightPreview({ params, searchParams }: Props) {
       <article className="site mx-auto max-w-3xl rounded-xl bg-ivory p-6 sm:p-10" lang={tr === r.hi ? "hi" : "en"}>
         <p className="eyebrow text-gold-700">{x.insights.categories[r.category] ?? r.category}</p>
         <h1 className="font-display mt-3 text-4xl font-semibold leading-tight">{tr.title}</h1>
+        {tr.excerpt && <p className="mt-4 text-lg text-muted">{tr.excerpt}</p>}
         <p className="mt-3 text-sm text-muted">{x.insights.by} {r.authorName}</p>
         {r.kind === "video" && r.youtubeId && <div className="mt-6"><LiteYouTube id={r.youtubeId} title={tr.title} labels={{ play: x.insights.play, note: x.insights.videoNote }} /></div>}
         {r.videoDescription && <p className="mt-4 whitespace-pre-line text-muted">{r.videoDescription}</p>}
-        <div className="mt-6 text-lg leading-relaxed text-navy/90"><ArticleText text={tr.body} /></div>
+        <div className="mt-6 text-lg leading-relaxed text-navy/90"><ArticleText text={tr.body} lang={tr === r.hi ? "hi" : "en"} /></div>
       </article>
     </div>
   );

@@ -21,9 +21,10 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RestController;
 
 /**
- * Director content management (CRM): Insights, testimonials, featured listings, city introductions and the company
+ * Director content management (CRM): testimonials, featured listings, city introductions and the company
  * facts the website may show. Every change is audited. Permissions: cms.manage (content), property.publish
  * (featured listings), settings.manage (company facts). Directors hold all of them; employees hold none.
+ * Blog articles: {@link StaffArticleController}.
  */
 @RestController
 class StaffContentController {
@@ -37,144 +38,7 @@ class StaffContentController {
         this.access = access;
     }
 
-    // ---------------- Insights ----------------
-
-    record Translation(String title, String slug, String excerpt, String body) {}
-
-    record ArticleBody(String kind, String category, String authorName, String youtubeId, Translation en, Translation hi,
-                       Boolean featured, UUID coverMediaId, String videoDescription) {}
-
-    record ArticleRow(UUID id, String kind, String category, String status, String titleEn, String slugEn, boolean hasHindi,
-                      String authorName, OffsetDateTime publishedAt, OffsetDateTime updatedAt) {}
-
-    record ArticleFull(UUID id, String kind, String category, String status, String authorName, String youtubeId,
-                       OffsetDateTime publishedAt, Translation en, Translation hi, boolean featured, UUID coverMediaId, String videoDescription) {}
-
-    @GetMapping({BASE + "/articles", "/api/v1/staff/content/articles"})
-    @PreAuthorize("@access.has('cms.manage')")
-    List<ArticleRow> articles() {
-        return jdbc.sql("""
-                SELECT a.id, a.kind, a.category, a.status, en.title, en.slug, (hi.article_id IS NOT NULL), a.author_name, a.published_at, a.updated_at
-                FROM articles a JOIN article_translations en ON en.article_id = a.id AND en.language = 'en'
-                LEFT JOIN article_translations hi ON hi.article_id = a.id AND hi.language = 'hi'
-                ORDER BY a.updated_at DESC LIMIT 200""")
-                .query((rs, n) -> new ArticleRow(rs.getObject(1, UUID.class), rs.getString(2), rs.getString(3), rs.getString(4),
-                        rs.getString(5), rs.getString(6), rs.getBoolean(7), rs.getString(8), rs.getObject(9, OffsetDateTime.class),
-                        rs.getObject(10, OffsetDateTime.class))).list();
-    }
-
-    @GetMapping({BASE + "/articles/{id}", "/api/v1/staff/content/articles/{id}"})
-    @PreAuthorize("@access.has('cms.manage')")
-    ArticleFull article(@PathVariable UUID id) {
-        var a = jdbc.sql("SELECT kind, category, status, author_name, youtube_id, published_at, is_featured, cover_media_id, video_description FROM articles WHERE id = :id").param("id", id)
-                .query((rs, n) -> new Object[]{rs.getString(1), rs.getString(2), rs.getString(3), rs.getString(4), rs.getString(5),
-                        rs.getObject(6, OffsetDateTime.class), rs.getBoolean(7), rs.getObject(8, UUID.class), rs.getString(9)}).optional()
-                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "not_found", "Article not found"));
-        return new ArticleFull(id, (String) a[0], (String) a[1], (String) a[2], (String) a[3], (String) a[4], (OffsetDateTime) a[5],
-                translation(id, "en"), translation(id, "hi"), (Boolean) a[6], (UUID) a[7], (String) a[8]);
-    }
-
-    @PostMapping({BASE + "/articles", "/api/v1/staff/content/articles"})
-    @PreAuthorize("@access.has('cms.manage')")
-    @Transactional
-    ResponseEntity<Map<String, Object>> createArticle(@RequestBody ArticleBody b) {
-        validate(b);
-        UUID me = me();
-        UUID id = jdbc.sql("""
-                INSERT INTO articles (kind, category, author_name, youtube_id, created_by, updated_by)
-                VALUES (:k, :c, :a, :y, :me, :me) RETURNING id""")
-                .param("k", b.kind()).param("c", b.category()).param("a", b.authorName().trim()).param("y", blank(b.youtubeId()))
-                .param("me", me).query(UUID.class).single();
-        saveTranslations(id, b);
-        saveExtras(id, b);
-        audit(me, "article.created", "article", id.toString());
-        return ResponseEntity.status(HttpStatus.CREATED).body(Map.of("id", id));
-    }
-
-    @PutMapping({BASE + "/articles/{id}", "/api/v1/staff/content/articles/{id}"})
-    @PreAuthorize("@access.has('cms.manage')")
-    @Transactional
-    ArticleFull updateArticle(@PathVariable UUID id, @RequestBody ArticleBody b) {
-        validate(b);
-        int n = jdbc.sql("UPDATE articles SET kind = :k, category = :c, author_name = :a, youtube_id = :y, updated_by = :me WHERE id = :id")
-                .param("k", b.kind()).param("c", b.category()).param("a", b.authorName().trim()).param("y", blank(b.youtubeId()))
-                .param("me", me()).param("id", id).update();
-        if (n == 0) throw new ApiException(HttpStatus.NOT_FOUND, "not_found", "Article not found");
-        jdbc.sql("DELETE FROM article_translations WHERE article_id = :id").param("id", id).update();
-        saveTranslations(id, b);
-        saveExtras(id, b);
-        audit(me(), "article.updated", "article", id.toString());
-        return article(id);
-    }
-
     record StatusBody(String status) {}
-
-    @PostMapping({BASE + "/articles/{id}/status", "/api/v1/staff/content/articles/{id}/status"})
-    @PreAuthorize("@access.has('cms.manage')")
-    @Transactional
-    ArticleFull articleStatus(@PathVariable UUID id, @RequestBody StatusBody b) {
-        String st = b == null ? null : b.status();
-        if (!"published".equals(st) && !"draft".equals(st) && !"archived".equals(st)) throw bad("Choose published, draft or archived");
-        int n = jdbc.sql("""
-                UPDATE articles SET status = :st, updated_by = :me,
-                       published_at = CASE WHEN :st = 'published' THEN coalesce(published_at, now()) ELSE published_at END
-                WHERE id = :id""").param("st", st).param("me", me()).param("id", id).update();
-        if (n == 0) throw new ApiException(HttpStatus.NOT_FOUND, "not_found", "Article not found");
-        audit(me(), "article." + st, "article", id.toString());
-        return article(id);
-    }
-
-    private void validate(ArticleBody b) {
-        if (b == null || !PublicContentController.KINDS.contains(b.kind())) throw bad("Choose article or video");
-        if (!PublicContentController.CATEGORIES.contains(b.category())) throw bad("Choose a category");
-        if (b.authorName() == null || b.authorName().isBlank() || b.authorName().length() > 120) throw bad("Author name is required");
-        if ("video".equals(b.kind()) && (b.youtubeId() == null || !b.youtubeId().matches("[A-Za-z0-9_-]{11}"))) throw bad("Enter the 11-character YouTube video id");
-        if (b.youtubeId() != null && !b.youtubeId().isBlank() && !b.youtubeId().matches("[A-Za-z0-9_-]{11}")) throw bad("Invalid YouTube video id");
-        checkTranslation(b.en(), true);
-        checkTranslation(b.hi(), false);
-    }
-
-    private static void checkTranslation(Translation t, boolean required) {
-        if (t == null || (t.title() == null || t.title().isBlank())) {
-            if (required) throw bad("English title and text are required");
-            return;
-        }
-        if (t.title().length() > 200) throw bad("Title is too long");
-        if (t.slug() == null || !t.slug().matches("[a-z0-9]+(-[a-z0-9]+)*") || t.slug().length() > 200) throw bad("Slug: lowercase letters, numbers and hyphens");
-        if (t.excerpt() != null && t.excerpt().length() > 400) throw bad("Summary is too long (400)");
-        if (t.body() == null || t.body().isBlank() || t.body().length() > 50000) throw bad("Article text is required");
-    }
-
-    private void saveTranslations(UUID id, ArticleBody b) {
-        for (var e : Map.of("en", b.en(), "hi", b.hi() == null ? new Translation(null, null, null, null) : b.hi()).entrySet()) {
-            Translation t = e.getValue();
-            if (t == null || t.title() == null || t.title().isBlank()) continue;
-            Integer clash = jdbc.sql("SELECT count(*) FROM article_translations WHERE language = :l AND slug = :s AND article_id <> :id")
-                    .param("l", e.getKey()).param("s", t.slug()).param("id", id).query(Integer.class).single();
-            if (clash > 0) throw new ApiException(HttpStatus.CONFLICT, "slug_taken", "This slug is already used");
-            jdbc.sql("INSERT INTO article_translations (article_id, language, title, slug, excerpt, body) VALUES (:id, :l, :t, :s, :e, :b)")
-                    .param("id", id).param("l", e.getKey()).param("t", t.title().trim()).param("s", t.slug())
-                    .param("e", blank(t.excerpt())).param("b", t.body().trim()).update();
-        }
-    }
-
-    /** Featured (only one article at a time), cover image from the site library, plain-text video description. */
-    private void saveExtras(UUID id, ArticleBody b) {
-        if (b.coverMediaId() != null && jdbc.sql("SELECT count(*) FROM site_media WHERE id = :m").param("m", b.coverMediaId()).query(Integer.class).single() == 0) {
-            throw bad("Unknown cover image");
-        }
-        String vd = blank(b.videoDescription());
-        if (vd != null && vd.length() > 2000) throw bad("Video description is too long (2000)");
-        if (Boolean.TRUE.equals(b.featured())) jdbc.sql("UPDATE articles SET is_featured = false WHERE is_featured AND id <> :id").param("id", id).update();
-        jdbc.sql("UPDATE articles SET is_featured = :f, cover_media_id = :c, video_description = :v WHERE id = :id")
-                .param("f", Boolean.TRUE.equals(b.featured())).param("c", b.coverMediaId()).param("v", vd).param("id", id).update();
-    }
-
-    private Translation translation(UUID id, String lang) {
-        return jdbc.sql("SELECT title, slug, excerpt, body FROM article_translations WHERE article_id = :id AND language = :l")
-                .param("id", id).param("l", lang).query((rs, n) -> new Translation(rs.getString(1), rs.getString(2), rs.getString(3), rs.getString(4)))
-                .optional().orElse(null);
-    }
 
     // ---------------- testimonials ----------------
 
