@@ -31,6 +31,15 @@ const en = {
   },
   favourite: { save: "Save property", saved: "Saved", remove: "Remove from saved", signIn: "Sign in to save properties" },
   account: {
+    choice: {
+      title: "My account", sub: "Choose how you want to sign in.",
+      customerTitle: "Customers", customerText: "For property buyers and website visitors: your profile, enquiries, callbacks and site visits.",
+      customerButton: "Customer Login / Create Account",
+      staffTitle: "Staff & Management", staffText: "For the UNAVORA team only. Accounts are created by invitation.",
+      staffButton: "Staff & Management Login",
+      notOpen: "Online customer accounts are not open yet. You can still send us an enquiry, and our team will contact you.",
+      enquire: "Send an enquiry", back: "Back to sign-in options",
+    },
     saved: "Saved properties", noSaved: "You have not saved any properties yet.", activity: "My enquiries", noActivity: "No enquiries yet.",
     visits: "My site visits", noVisits: "No site visits yet.", reference: "Reference",
     status: { received: "Received", in_progress: "In progress", visit_scheduled: "Site visit scheduled", visit_completed: "Site visit done", completed: "Completed", closed: "Closed" } as Record<string, string>,
@@ -229,6 +238,15 @@ const hi: ExtraDictionary = {
   },
   favourite: { save: "संपत्ति सहेजें", saved: "सहेजी गई", remove: "सहेजी गई सूची से हटाएँ", signIn: "संपत्ति सहेजने के लिए साइन इन करें" },
   account: {
+    choice: {
+      title: "मेरा खाता", sub: "चुनें कि आप कैसे साइन इन करना चाहते हैं।",
+      customerTitle: "ग्राहक", customerText: "संपत्ति खरीदारों और वेबसाइट आगंतुकों के लिए: आपकी प्रोफ़ाइल, पूछताछ, कॉलबैक और साइट विज़िट।",
+      customerButton: "ग्राहक लॉगिन / खाता बनाएँ",
+      staffTitle: "स्टाफ और प्रबंधन", staffText: "केवल UNAVORA टीम के लिए। खाते केवल आमंत्रण से बनाए जाते हैं।",
+      staffButton: "स्टाफ और प्रबंधन लॉगिन",
+      notOpen: "ऑनलाइन ग्राहक खाते अभी शुरू नहीं हुए हैं। आप फिर भी हमें पूछताछ भेज सकते हैं, हमारी टीम आपसे संपर्क करेगी।",
+      enquire: "पूछताछ भेजें", back: "साइन-इन विकल्पों पर वापस जाएँ",
+    },
     saved: "सहेजी गई संपत्तियाँ", noSaved: "आपने अभी कोई संपत्ति नहीं सहेजी है।", activity: "मेरी पूछताछ", noActivity: "अभी कोई पूछताछ नहीं।",
     visits: "मेरी साइट विज़िट", noVisits: "अभी कोई साइट विज़िट नहीं।", reference: "संदर्भ",
     status: { received: "प्राप्त", in_progress: "प्रगति में", visit_scheduled: "साइट विज़िट तय", visit_completed: "साइट विज़िट हुई", completed: "पूर्ण", closed: "बंद" },

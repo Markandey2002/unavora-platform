@@ -96,7 +96,7 @@ test("director publishes an Insight in the CRM; it appears on the website with s
 
 test("signed-in customer saves a property and sees it with their enquiries in the account", async ({ page }) => {
   const email = `e2e.fav.${Date.now()}@example.test`;
-  await page.goto("/en/account");
+  await page.goto("/en/account/login");
   await page.getByRole("link", { name: "Continue with Google" }).click();
   await page.getByLabel("Name").fill("E2E Favourites");
   await page.getByLabel("Gmail address").fill(email);

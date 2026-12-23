@@ -11,7 +11,7 @@ test("OTP states, request acknowledgement, message history and marketing withdra
   const tag = `${info.project.name}-${Date.now()}`;
   const phone = `97${String(Date.now()).slice(-7)}${info.project.name === "mobile" ? 3 : 4}`;
 
-  await page.goto("/en/account");
+  await page.goto("/en/account/login");
   await page.getByRole("link", { name: "Continue with Google" }).click();
   await page.getByLabel("Name").fill("E2E Comms Buyer");
   await page.getByLabel("Gmail address").fill(`e2e.comms.${tag}@example.test`);

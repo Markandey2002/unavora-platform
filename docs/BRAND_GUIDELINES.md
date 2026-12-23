@@ -18,7 +18,8 @@
 
 | Variant | Path | Use |
 |---|---|---|
-| Primary horizontal, transparent | `apps/web/public/brand/unavora-anant-real-estate-logo.png` (+ `.webp`), 957 × 278 | Header, footer (on a light plate), About, staff header |
+| Primary horizontal, transparent | `apps/web/public/brand/unavora-anant-real-estate-logo.png` (+ `.webp`), 957 × 278 | Master for web exports; kept for other uses |
+| Website display files, lossless, exact pixel sizes | `apps/web/public/brand/web/logo-<height>.webp`, `mark-<height>.webp` | Header, footer (on a light plate), About, staff header, through `logoSources()` in `lib/brand.ts` |
 | Primary on cream | `apps/web/public/brand/unavora-anant-real-estate-logo-on-cream.png` | E-mails, documents, structured data (`Organization.logo`) |
 | UA monogram, transparent | `apps/web/public/brand/unavora-anant-real-estate-mark.png`, 406 × 228 | Phones narrower than 360 px. Keeps the thin divider (it overlaps the A's foot; cropping would cut the letter) |
 | Favicon | `apps/web/src/app/favicon.ico` (16/32/48), monogram on cream | Browser tabs |
@@ -26,7 +27,7 @@
 | Social sharing | `apps/web/src/app/opengraph-image.png`, `twitter-image.png` (1200 × 630, full logo on cream) | Link previews |
 
 Rules: the logo is always shown on a light surface (it is raster on cream); on navy sections use the `Logo` component
-with `plate`. Minimum display height 36 px for the full logo (`size="sm"`), header 48–56 px. Keep clear space of at least
+with `plate`. Display heights: 60 px in the header and footer, 45 px in the staff header (`size="sm"`). Show it only at exported sizes, never through `next/image`, which re-compresses it. Keep clear space of at least
 the height of the "R" of REAL around the logo. Never stretch (always `w-auto`/fixed aspect ratio).
 
 ## In code

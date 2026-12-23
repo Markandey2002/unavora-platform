@@ -26,6 +26,15 @@ BG = (254, 250, 247)   # measured background (all four corners)
 FULL = (134, 81, 1066, 334)
 MARK = (154, 81, 547, 296)
 
+# Website display files: lossless, one file per exact pixel size, so neither the image optimiser (lossy) nor the browser
+# has to resample the logo. The crops hold the whole artwork and have ratios that give whole pixels at every height:
+# 936x270 = 52:15 (60 px high -> 208 wide) and 396x220 = 9:5 (40 px high -> 72 wide).
+WEB = PUBLIC / "web"
+WEB_FULL = (132, 73, 1068, 343)
+WEB_MARK = (153, 79, 549, 299)
+WEB_FULL_HEIGHTS = (45, 60, 75, 90, 120, 135, 150, 180, 225, 270)
+WEB_MARK_HEIGHTS = (40, 60, 80, 120)
+
 
 def color_to_alpha(img: Image.Image, bg=BG) -> Image.Image:
     rgb = img.convert("RGB")
@@ -59,6 +68,16 @@ def square(img: Image.Image, pad_ratio: float, fill=None) -> Image.Image:
     return canvas
 
 
+def web_sizes(src: Image.Image, box, heights, name: str) -> None:
+    art = src.convert("RGB").crop(box)
+    for h in heights:
+        w = art.width * h // art.height
+        assert w * art.height == h * art.width, f"{name} {h}: width is not a whole number of pixels"
+        # Resize on the original cream first, then remove the background: resizing transparent pixels leaves fringes.
+        sized = art if h == art.height else art.resize((w, h), Image.LANCZOS)
+        color_to_alpha(sized).save(WEB / f"{name}-{h}.webp", lossless=True, quality=100, method=6)
+
+
 def main() -> None:
     src = Image.open(SRC)
     assert src.size == (1200, 411), "unexpected source size: re-measure the bounds before exporting"
@@ -75,6 +94,11 @@ def main() -> None:
     # 3. compact monogram (phones narrower than 360 px, icons)
     mark = color_to_alpha(crop(src, MARK, 6))
     mark.save(PUBLIC / "unavora-anant-real-estate-mark.png", optimize=True)
+
+    # 3b. exact-size lossless files for the website (components/site/Logo.tsx, About page)
+    WEB.mkdir(exist_ok=True)
+    web_sizes(src, WEB_FULL, WEB_FULL_HEIGHTS, "logo")
+    web_sizes(src, WEB_MARK, WEB_MARK_HEIGHTS, "mark")
 
     # 4. icons from the monogram, on the logo's own cream background (readable in light and dark browser themes)
     icon = square(mark, 0.10, BG)
@@ -93,7 +117,7 @@ def main() -> None:
     og.save(APP / "opengraph-image.png", optimize=True)
     og.save(APP / "twitter-image.png", optimize=True)
 
-    for f in sorted(list(PUBLIC.glob("unavora-anant-*")) + list(PUBLIC.glob("icon-*")) + [APP / n for n in ("icon.png", "apple-icon.png", "favicon.ico", "opengraph-image.png", "twitter-image.png")]):
+    for f in sorted(list(PUBLIC.glob("unavora-anant-*")) + list(PUBLIC.glob("icon-*")) + list(WEB.glob("*.webp")) + [APP / n for n in ("icon.png", "apple-icon.png", "favicon.ico", "opengraph-image.png", "twitter-image.png")]):
         with Image.open(f) as im:
             print(f.relative_to(ROOT), im.size)
 

@@ -1,7 +1,7 @@
-import { readdirSync, readFileSync, statSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { BRAND, brandName, logoAlt } from "./brand";
+import { BRAND, brandName, logoAlt, logoSources } from "./brand";
 
 /** Superseded public identity (UAI logo, "UNAVORA ANANT INFRA", "Building Trust. Creating Value."). */
 const OLD = [/ANANT INFRA(?! REAL ESTATE PVT)/i, /अनंत इन्फ्रा/, /Building Trust/i, /Creating Value/i, /Building Better Spaces/i,
@@ -36,5 +36,17 @@ describe("public brand", () => {
     const pub = readdirSync(join(__dirname, "..", "..", "public", "brand"));
     expect(pub.filter((n) => /^unavora-(logo|mark)/.test(n))).toEqual([]);
     expect(pub).toContain("unavora-anant-real-estate-logo.png");
+  });
+
+  it("logo sources use exact-size files that exist, with whole-pixel widths", () => {
+    for (const [kind, height] of [["logo", 60], ["logo", 45], ["logo", 75], ["logo", 90], ["mark", 40]] as const) {
+      const { src, srcSet, width } = logoSources(kind, height);
+      expect(width).toBeCloseTo(height * BRAND.web[kind].ratio, 6);
+      expect(srcSet).toMatch(/ 1x, .* 2x, .* 3x$/);
+      for (const f of [src, ...srcSet.split(", ").map((s) => s.split(" ")[0])]) {
+        expect(existsSync(join(__dirname, "..", "..", "public", f)), f).toBe(true);
+      }
+    }
+    expect(() => logoSources("logo", 61)).toThrow();
   });
 });
