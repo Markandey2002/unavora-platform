@@ -25,7 +25,7 @@ final class SiteBlocks {
     /** SEO override blocks: key "seo.<page>" -> public path. */
     static final Map<String, String> SEO_PAGES = Map.ofEntries(Map.entry("home", "/"), Map.entry("about", "/about"),
             Map.entry("properties", "/properties"), Map.entry("residential", "/residential"), Map.entry("commercial", "/commercial"),
-            Map.entry("plots", "/plots"), Map.entry("projects", "/projects"), Map.entry("insights", "/insights"),
+            Map.entry("plots", "/plots"), Map.entry("projects", "/projects"), Map.entry("insights", "/blog"),
             Map.entry("channel-partner", "/channel-partner"), Map.entry("list-your-property", "/list-your-property"),
             Map.entry("contact", "/contact"), Map.entry("careers", "/careers"));
     static final Set<String> JOB_TYPES = Set.of("full_time", "part_time", "contract", "internship");

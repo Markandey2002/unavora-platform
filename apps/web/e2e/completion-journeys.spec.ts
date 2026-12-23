@@ -127,24 +127,25 @@ test("director: project, listing with approved photo, conversion, partner lead, 
   // E. Insight: create -> preview (draft) -> publish -> public -> archive
   await page.goto("/en/staff/content/articles/new");
   const af = page.getByTestId("article-form");
-  await af.getByLabel("Category").selectOption("guide");
+  await af.getByLabel("Category").selectOption("buying_guide");
   await af.getByLabel("Author name").fill("UNAVORA team");
-  const aen = af.locator("fieldset").first();
-  await aen.getByLabel("Title").fill(`E2E preview ${tag}`);
-  await aen.getByLabel("URL slug").fill(`e2e-preview-${tag}`);
+  const aen = af.locator("fieldset[lang=en]");
+  await aen.getByLabel("Title", { exact: true }).fill(`E2E preview ${tag}`);
+  await aen.getByLabel(/^URL slug/).fill(`e2e-preview-${tag}`);
   await aen.getByLabel(/^Text/).fill(`Preview paragraph ${tag}.\n\n## Steps\n- One\n- Two`);
   await af.getByRole("button", { name: "Save" }).click();
-  await expect(page.getByTestId("article-status")).toHaveText("draft");
+  await expect(page.getByTestId("article-status")).toHaveText("Draft");
   const editor = page.url();
   await page.getByTestId("article-preview").click();
   await expect(page.getByTestId("preview-banner")).toContainText("draft");
   await expect(page.getByRole("heading", { name: "Steps" })).toBeVisible();
   await page.goto(editor);
+  await page.getByLabel(/checked its facts/).check();
   await page.getByRole("button", { name: "Publish" }).click();
-  await expect(page.getByTestId("article-status")).toHaveText("published");
-  expect((await page.request.get(`/en/insights/e2e-preview-${tag}`)).status()).toBe(200);
+  await expect(page.getByTestId("article-status")).toHaveText("Published");
+  expect((await page.request.get(`/en/blog/e2e-preview-${tag}`)).status()).toBe(200);
   await page.getByRole("button", { name: "Archive" }).click();
-  await expect(page.getByTestId("article-status")).toHaveText("archived");
+  await expect(page.getByTestId("article-status")).toHaveText("Archived");
 
   // Social: a verified official profile appears in the footer; unverified it disappears
   await page.goto("/en/staff/content/company");

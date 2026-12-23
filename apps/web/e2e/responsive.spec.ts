@@ -21,7 +21,7 @@ async function requiredPages(page: Page): Promise<string[]> {
   const project = await firstHref(page, "/en/projects", "/en/projects/");
   const location = await firstHref(page, "/en", "/en/locations/");
   return ["/en", "/en/projects", "/en/properties", property, project, "/en/residential", location,
-    "/en/list-your-property", "/en/channel-partner", "/en/contact", "/en/insights", "/en/account"]
+    "/en/list-your-property", "/en/channel-partner", "/en/contact", "/en/blog", "/en/account"]
     .filter((u): u is string => !!u);
 }
 

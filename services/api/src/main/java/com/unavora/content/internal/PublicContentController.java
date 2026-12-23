@@ -18,12 +18,18 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
-/** Public, read-only CMS content: Insights (articles and videos), testimonials, city introductions. Published only. */
+/** Public, read-only CMS content: blog (articles and videos), testimonials, city introductions. Published only. */
 @RestController
 @RequestMapping("/api/v1/public")
 class PublicContentController {
     static final Set<String> KINDS = Set.of("article", "video");
-    static final Set<String> CATEGORIES = Set.of("market", "guide", "education", "investment", "location", "company");
+    /** Blog categories offered in the CRM. */
+    static final Set<String> BLOG_CATEGORIES = Set.of("news", "investment", "noida", "lucknow", "prayagraj", "buying_guide", "commercial");
+    /** Everything the database accepts: the blog categories plus the earlier Insights ones (existing articles only). */
+    static final Set<String> CATEGORIES = Set.of("news", "investment", "noida", "lucknow", "prayagraj", "buying_guide", "commercial",
+            "market", "guide", "education", "location", "company");
+    /** The one rule for what the public can see: published, or scheduled and due. */
+    static final String LIVE = "a.status IN ('published', 'scheduled') AND a.published_at <= now()";
 
     private final JdbcClient jdbc;
     private final com.unavora.platform.PublicVisibility visibility;
@@ -41,11 +47,16 @@ class PublicContentController {
     }
 
     record ArticleSummary(UUID id, String kind, String category, String title, String slug, String excerpt, String authorName,
-                          OffsetDateTime publishedAt, String youtubeId, List<String> languages, boolean featured, String coverImage, String coverAlt) {}
+                          OffsetDateTime publishedAt, String youtubeId, List<String> languages, boolean featured, String coverImage, String coverAlt,
+                          OffsetDateTime updatedAt, List<String> tags, String canonicalUrl) {}
 
     record ArticlePage(List<ArticleSummary> items, int total) {}
 
-    record ArticleDetail(ArticleSummary article, String body, List<ArticleSummary> related, String videoDescription, Map<String, String> slugs) {}
+    record ArticleDetail(ArticleSummary article, String body, List<ArticleSummary> related, String videoDescription, Map<String, String> slugs,
+                         String seoTitle, String metaDescription) {}
+
+    /** Number of public articles per category and language: drives filters, hreflang and the sitemap. */
+    record CategoryCount(String category, int en, int hi) {}
 
     record Testimonial(String displayName, Short rating, String body, String propertyTitle) {}
 
@@ -55,24 +66,25 @@ class PublicContentController {
             SELECT a.id, a.kind, a.category, t.title, t.slug, t.excerpt, a.author_name, a.published_at, a.youtube_id,
                    ARRAY(SELECT x.language FROM article_translations x WHERE x.article_id = a.id ORDER BY x.language) AS langs,
                    a.is_featured, cm.storage_key AS cover_key,
-                   CASE WHEN t.language = 'hi' THEN coalesce(cm.alt_hi, cm.alt_en) ELSE cm.alt_en END AS cover_alt
+                   coalesce(t.cover_alt, CASE WHEN t.language = 'hi' THEN coalesce(cm.alt_hi, cm.alt_en) ELSE cm.alt_en END) AS cover_alt,
+                   greatest(a.content_updated_at, a.published_at) AS content_updated, t.tags, t.canonical_url
             FROM articles a JOIN article_translations t ON t.article_id = a.id AND t.language = :lang
             LEFT JOIN site_media cm ON cm.id = a.cover_media_id AND cm.approved_at IS NOT NULL AND cm.is_public
-            WHERE a.status = 'published' AND a.published_at <= now()
-            """;
+            WHERE """ + " " + LIVE;
 
     private ArticleSummary summary(java.sql.ResultSet rs, int n) throws java.sql.SQLException {
         return new ArticleSummary(rs.getObject("id", UUID.class), rs.getString("kind"), rs.getString("category"), rs.getString("title"),
                 rs.getString("slug"), rs.getString("excerpt"), rs.getString("author_name"), rs.getObject("published_at", OffsetDateTime.class),
                 rs.getString("youtube_id"), List.of((String[]) rs.getArray("langs").getArray()), rs.getBoolean("is_featured"),
-                mediaUrl(rs.getString("cover_key")), rs.getString("cover_key") == null || mediaBase.isEmpty() ? null : rs.getString("cover_alt"));
+                mediaUrl(rs.getString("cover_key")), rs.getString("cover_key") == null || mediaBase.isEmpty() ? null : rs.getString("cover_alt"),
+                rs.getObject("content_updated", OffsetDateTime.class), List.of((String[]) rs.getArray("tags").getArray()), rs.getString("canonical_url"));
     }
 
     @GetMapping("/articles")
     ResponseEntity<ArticlePage> articles(@RequestParam(defaultValue = "en") String lang, @RequestParam(required = false) String kind,
                                          @RequestParam(required = false) String category, @RequestParam(required = false) String q,
                                          @RequestParam(required = false) Integer limit, @RequestParam(required = false) Integer offset,
-                                         @RequestParam(required = false) Boolean featured) {
+                                         @RequestParam(required = false) Boolean featured, @RequestParam(required = false) String tag) {
         String language = language(lang);
         StringBuilder where = new StringBuilder();
         Map<String, Object> p = new HashMap<>();
@@ -86,9 +98,10 @@ class PublicContentController {
             where.append(" AND a.category = :cat"); p.put("cat", category);
         }
         if (q != null && !q.isBlank()) {
-            where.append(" AND (t.title ILIKE :like OR t.excerpt ILIKE :like OR t.body ILIKE :like)");
+            where.append(" AND (t.title ILIKE :like OR t.excerpt ILIKE :like OR t.body ILIKE :like OR array_to_string(t.tags, ' ') ILIKE :like)");
             p.put("like", "%" + q.trim().replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_") + "%");
         }
+        if (tag != null && !tag.isBlank()) { where.append(" AND t.tags @> ARRAY[:tag]::text[]"); p.put("tag", tag.trim()); }
         if (Boolean.TRUE.equals(featured)) where.append(" AND a.is_featured");
         int lim = Math.max(1, Math.min(limit == null ? 12 : limit, 24));
         int off = Math.max(0, Math.min(offset == null ? 0 : offset, 10000));
@@ -106,11 +119,13 @@ class PublicContentController {
                 .query(this::summary).optional()
                 .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "not_found", "Article not found"));
         String videoDescription = jdbc.sql("SELECT video_description FROM articles WHERE id = :id").param("id", a.id()).query(String.class).optional().orElse(null);
-        String body = jdbc.sql("SELECT body FROM article_translations WHERE article_id = :id AND language = :lang")
-                .param("id", a.id()).param("lang", language).query(String.class).single();
-        List<ArticleSummary> related = jdbc.sql(select + " AND a.category = :cat AND a.id <> :id ORDER BY a.published_at DESC LIMIT 3")
+        String[] text = jdbc.sql("SELECT body, seo_title, meta_description FROM article_translations WHERE article_id = :id AND language = :lang")
+                .param("id", a.id()).param("lang", language)
+                .query((rs, n) -> new String[]{rs.getString(1), rs.getString(2), rs.getString(3)}).single();
+        // same category first, then the newest other articles, so every article links on to more reading
+        List<ArticleSummary> related = jdbc.sql(select + " AND a.id <> :id ORDER BY (a.category = :cat) DESC, a.published_at DESC LIMIT 3")
                 .param("lang", language).param("cat", a.category()).param("id", a.id()).query(this::summary).list();
-        return ResponseEntity.ok().cacheControl(CacheControl.maxAge(Duration.ofSeconds(60)).cachePublic()).body(new ArticleDetail(a, body, related, videoDescription, slugs(a.id())));
+        return ResponseEntity.ok().cacheControl(CacheControl.maxAge(Duration.ofSeconds(60)).cachePublic()).body(new ArticleDetail(a, text[0], related, videoDescription, slugs(a.id()), text[1], text[2]));
     }
 
     private Map<String, String> slugs(UUID id) {
@@ -120,14 +135,24 @@ class PublicContentController {
         return m;
     }
 
-    /** Slugs of a published Insight by ANY of its slugs. */
+    /** Slugs of a public article by ANY of its slugs, in either language, including addresses it had before. */
     @GetMapping("/articles/slugs/{slug}")
     ResponseEntity<Map<String, String>> slugsBySlug(@PathVariable String slug) {
-        UUID id = jdbc.sql("SELECT a.id FROM articles a JOIN article_translations t ON t.article_id = a.id "
-                        + "WHERE t.slug = :s AND a.status = 'published' AND a.published_at <= now()" + visibility.samples("a") + " LIMIT 1")
+        UUID id = jdbc.sql("SELECT a.id FROM articles a JOIN (SELECT article_id, 0 AS old FROM article_translations WHERE slug = :s "
+                        + "UNION ALL SELECT article_id, 1 FROM article_slug_redirects WHERE slug = :s) x ON x.article_id = a.id "
+                        + "WHERE " + LIVE + visibility.samples("a") + " ORDER BY x.old LIMIT 1")
                 .param("s", slug).query(UUID.class).optional()
                 .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "not_found", "Article not found"));
         return ResponseEntity.ok().cacheControl(CacheControl.maxAge(Duration.ofSeconds(60)).cachePublic()).body(slugs(id));
+    }
+
+    @GetMapping("/article-categories")
+    ResponseEntity<List<CategoryCount>> articleCategories() {
+        List<CategoryCount> rows = jdbc.sql("SELECT a.category, count(*) FILTER (WHERE t.language = 'en'), count(*) FILTER (WHERE t.language = 'hi') "
+                        + "FROM articles a JOIN article_translations t ON t.article_id = a.id WHERE " + LIVE + visibility.samples("a")
+                        + " GROUP BY a.category ORDER BY a.category")
+                .query((rs, n) -> new CategoryCount(rs.getString(1), rs.getInt(2), rs.getInt(3))).list();
+        return ResponseEntity.ok().cacheControl(CacheControl.maxAge(Duration.ofSeconds(60)).cachePublic()).body(rows);
     }
 
     private String mediaUrl(String key) { return key == null || mediaBase.isEmpty() ? null : mediaBase + "/" + key; }

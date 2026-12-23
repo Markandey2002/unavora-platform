@@ -178,20 +178,20 @@ class PublicSiteContentIT extends IntegrationTestBase {
     void insightsArePublishedByDirectorsOnly() throws Exception {
         String slug = "guide-" + UUID.randomUUID().toString().substring(0, 8);
         String body = """
-                {"kind":"article","category":"guide","authorName":"UNAVORA team","en":{"title":"Buying guide %s","slug":"%s","excerpt":"Steps","body":"Para one.\\n\\nPara two."}}"""
+                {"kind":"article","category":"buying_guide","authorName":"UNAVORA team","en":{"title":"Buying guide %s","slug":"%s","excerpt":"Steps","body":"Para one.\\n\\nPara two."}}"""
                 .formatted(slug, slug);
         mvc.perform(post("/api/v1/staff/content/articles").with(bearer(EMPLOYEE_1)).contentType(MediaType.APPLICATION_JSON).content(body)).andExpect(status().isForbidden());
         String id = JsonPath.read(mvc.perform(post("/api/v1/staff/content/articles").with(bearer(DIRECTOR)).contentType(MediaType.APPLICATION_JSON).content(body))
                 .andExpect(status().isCreated()).andReturn().getResponse().getContentAsString(), "$.id");
         mvc.perform(get("/api/v1/public/articles/" + slug + "?lang=en")).andExpect(status().isNotFound());   // draft
         mvc.perform(post("/api/v1/staff/content/articles/" + id + "/status").with(bearer(DIRECTOR)).contentType(MediaType.APPLICATION_JSON)
-                .content("{\"status\":\"published\"}")).andExpect(jsonPath("$.status").value("published"));
+                .content("{\"status\":\"published\",\"factsChecked\":true}")).andExpect(jsonPath("$.status").value("published"));
         mvc.perform(get("/api/v1/public/articles/" + slug + "?lang=en")).andExpect(jsonPath("$.body").value("Para one.\n\nPara two."))
                 .andExpect(jsonPath("$.article.authorName").value("UNAVORA team"));
-        mvc.perform(get("/api/v1/public/articles?lang=en&category=guide&q=" + slug)).andExpect(jsonPath("$.total").value(1));
+        mvc.perform(get("/api/v1/public/articles?lang=en&category=buying_guide&q=" + slug)).andExpect(jsonPath("$.total").value(1));
         mvc.perform(get("/api/v1/public/articles/" + slug + "?lang=hi")).andExpect(status().isNotFound());   // no Hindi translation
         mvc.perform(post("/api/v1/staff/content/articles").with(bearer(DIRECTOR)).contentType(MediaType.APPLICATION_JSON)
-                .content("{\"kind\":\"video\",\"category\":\"company\",\"authorName\":\"x\",\"en\":{\"title\":\"V\",\"slug\":\"v-" + slug + "\",\"body\":\"b\"}}"))
+                .content("{\"kind\":\"video\",\"category\":\"news\",\"authorName\":\"x\",\"en\":{\"title\":\"V\",\"slug\":\"v-" + slug + "\",\"body\":\"b\"}}"))
                 .andExpect(status().isUnprocessableEntity());   // video needs a YouTube id
         mvc.perform(post("/api/v1/staff/content/articles").with(bearer(DIRECTOR)).contentType(MediaType.APPLICATION_JSON).content(body))
                 .andExpect(status().isConflict());   // slug taken

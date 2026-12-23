@@ -29,6 +29,13 @@ const config: NextConfig = {
     serverActions: { bodySizeLimit: "27mb" },
     ...(process.env.NEXT_BUILD_CPUS ? { cpus: Number(process.env.NEXT_BUILD_CPUS) } : {}),
   },
+  // The blog replaced the earlier "Insights" section: its addresses move permanently.
+  async redirects() {
+    return [
+      { source: "/:lang(en|hi)/insights", destination: "/:lang/blog", permanent: true },
+      { source: "/:lang(en|hi)/insights/:slug", destination: "/:lang/blog/:slug", permanent: true },
+    ];
+  },
   async headers() {
     return [{ source: "/:path*", headers: securityHeaders }];
   },
