@@ -49,7 +49,7 @@ SES_ENABLED=false
 WHATSAPP_PROVIDER=disabled
 WHATSAPP_ENABLED=false
 EOF
-  printf 'INTERNAL_SERVICE_TOKEN=%s\nCUSTOMER_AUTH_MODE=disabled\nSITE_INDEXABLE=false\n' "$tok" > $ROOT/config/web.env
+  printf 'INTERNAL_SERVICE_TOKEN=%s\nCUSTOMER_AUTH_MODE=disabled\n' "$tok" > $ROOT/config/web.env
   printf 'DOMAIN=%s\nACME_EMAIL=ops@example.test\nACME_ENABLED=false\nWWW_REDIRECT=true\nHSTS_MAX_AGE=300\nAWS_REGION=ap-south-1\n' "$DOMAIN" > $ROOT/config/deploy.env
   umask 022
   d=$ROOT/letsencrypt/live/$DOMAIN; mkdir -p $d

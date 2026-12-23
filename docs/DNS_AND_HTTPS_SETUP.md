@@ -69,7 +69,7 @@ a separate decision.
    Let's Encrypt, `curl -I http://…` → 301, `/actuator/health` → 404. Send a test mail to and from the business
    mailbox to confirm mail is unaffected.
 7. Set the environment variable `PUBLIC_CHECKS=true` so later deployments also test the public site.
-8. Search indexing stays **off** (`SITE_INDEXABLE=false`) until the separate launch approval.
+8. Check `/robots.txt` (public pages allowed, sitemap named) and `/sitemap.xml` (only `https://uainfrarealestate.com` links).
 
 **Rollback:** put the apex A record back to `2.57.91.91` (the exported value). With TTL 300 most visitors return within
 minutes. The mailbox is unaffected either way.

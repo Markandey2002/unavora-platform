@@ -241,7 +241,6 @@ put api/WHATSAPP_PROVIDER String disabled
 put api/WHATSAPP_ENABLED String false
 put api/DB_POOL_MAX String 8
 put web/CUSTOMER_AUTH_MODE String disabled
-put web/SITE_INDEXABLE String false
 put deploy/DOMAIN String "$DOMAIN"
 put deploy/ACME_EMAIL String "$ACME_EMAIL"
 put deploy/ACME_ENABLED String false
