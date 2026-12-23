@@ -148,10 +148,9 @@ class EnquiryAndLeadFlowIT extends IntegrationTestBase {
                 .andExpect(status().isOk()).andExpect(jsonPath("$.reference").value("LEAD-LOCAL-1"));
         mvc.perform(get("/api/v1/staff/leads/40000000-0000-0000-0000-000000000002").with(as(DIRECTOR)))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.reference").value("LEAD-LOCAL-2"));
-        mvc.perform(get("/api/v1/staff/leads?limit=50").with(as(DIRECTOR)))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.items[?(@.assignedUserId=='" + EMPLOYEE_1 + "')]", org.hamcrest.Matchers.not(org.hamcrest.Matchers.empty())))
-                .andExpect(jsonPath("$.items[?(@.assignedUserId=='" + EMPLOYEE_2 + "')]", org.hamcrest.Matchers.not(org.hamcrest.Matchers.empty())));
+        var assignees = allLeads(cursor -> get("/api/v1/staff/leads?limit=50" + cursor).with(as(DIRECTOR))).stream()
+                .map(l -> String.valueOf(l.get("assignedUserId"))).collect(java.util.stream.Collectors.toSet());
+        org.junit.jupiter.api.Assertions.assertTrue(assignees.containsAll(java.util.Set.of(EMPLOYEE_1, EMPLOYEE_2)), "leads of both employees");
         mvc.perform(get("/api/v1/director/overview").with(as(DIRECTOR)))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.publishedProperties").value(4));
